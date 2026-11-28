@@ -65,7 +65,7 @@ export default function Contact() {
             <span className="grid size-9 shrink-0 place-items-center rounded-xl sm:size-10 text-white shadow-sm" style={{ background: c.kind === 'instagram' ? 'linear-gradient(135deg,#feda75,#fa7e1e 30%,#d62976 60%,#962fbf 85%,#4f5bd5)' : TINT[c.kind] }}>
               {ICON[c.kind]}
             </span>
-            <span className="min-w-0">
+            <span className="min-w-0 flex-1">
               <span className="block text-xs text-mizu-700 dark:text-mizu-300">{c.label}</span>
               <span className={`block font-bold ${c.kind === 'email' ? '' : 'truncate'}`}>{c.kind === 'email' ? c.user.replace('@', '\u200b@') : `@${c.user}`}</span>
             </span>

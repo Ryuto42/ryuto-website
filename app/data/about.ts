@@ -18,10 +18,4 @@ export const CREDITS: { what: string; who: string; license?: string; url?: strin
   { what: 'スキルのロゴ', who: 'Simple Icons（各ロゴの商標はそれぞれの持ち主のもの）', license: 'CC0 1.0', url: 'https://simpleicons.org/' },
 ]
 
-export const CHANGELOG: { date: string; text: string }[] = [
-  { date: '2026-11-28', text: 'About のアプリを PC では 1 行に並べ、使用技術・クレジット・プライバシーの内容を更新。' },
-  { date: '2026-11-27', text: '犬の寝姿を丸まった形にし、顔と胴の形を調整。犬と住人を押せる範囲を体に合わせ、GPU の負荷と 2 回目以降の読み込みを軽く。' },
-  { date: '2026-11-26', text: '犬の走りを駆け足（キャンター）に変え、毛のちらつきを抑えた。本棚の本の中身を、装丁ごとに違う紙面に。' },
-  { date: '2026-11-22', text: '夜の配色、ページ切り替えのアニメーション、プロフィールのスキル一覧を追加。' },
-  { date: '2026-11-21', text: '部屋の中を犬で歩けるようにし、Works・About・Contact を追加。' },
-]
+export const CHANGELOG: { date: string; text: string }[] = [{ date: '2026-11-28', text: 'サイトを公開しました。' }]

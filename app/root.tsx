@@ -6,6 +6,7 @@ import fontsHref from './fonts.css?url'
 import './styles.css'
 import { cleanPath, focus, intro, isPageSwap, motion, nav, placeOf, view } from './scene/shared'
 import { getScene, nowHour, setScene, useScene } from './scene/store'
+import { loadSettings, onSettings, THEME_COLOR, themeBootScript } from './lib/settings'
 import { skyAt } from './lib/sky'
 import { startModels } from './scene/loader'
 import { initialQuality } from './scene/quality'
@@ -27,9 +28,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-        <meta name="theme-color" content="#dff2fb" media="(prefers-color-scheme: light)" />
-        <meta name="theme-color" content="#172330" media="(prefers-color-scheme: dark)" />
-        <meta name="robots" content="noindex, nofollow" />
+        <meta name="theme-color" content={THEME_COLOR.light} />
         <link rel="icon" href="/favicon.ico" sizes="any" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <Meta />
@@ -43,7 +42,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <link rel="stylesheet" href={fontsHref} />
           <style>{'.site-nav{opacity:1!important;pointer-events:auto!important}'}</style>
         </noscript>
-        <script dangerouslySetInnerHTML={{ __html: `var q=new URLSearchParams(location.search).get('hour'),h=q===null?new Date().getHours():+q;(matchMedia('(prefers-color-scheme: dark)').matches||h>=19||h<6)&&document.documentElement.classList.add('dark')` }} />
+        <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
       </head>
       <body>
         {children}
@@ -72,20 +71,29 @@ export default function Root() {
   }, [tier])
 
   useEffect(() => {
-    const mq = matchMedia('(prefers-color-scheme: dark)')
-    const apply = () => document.documentElement.classList.toggle('dark', mq.matches || skyAt(getScene().hour ?? nowHour()).night > 0.5)
+    const rm = matchMedia('(prefers-reduced-motion: reduce)')
+    const apply = () => {
+      const { theme, motion: m } = loadSettings()
+      const dark = theme === 'dark' || (theme === 'auto' && skyAt(getScene().hour ?? nowHour()).night > 0.5)
+      document.documentElement.classList.toggle('dark', dark)
+      document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? THEME_COLOR.dark : THEME_COLOR.light)
+      motion.reduced = m === 'reduce' || (m === 'auto' && rm.matches)
+    }
     apply()
-    mq.addEventListener('change', apply)
+    rm.addEventListener('change', apply)
+    const off = onSettings(apply)
     const t = window.setInterval(apply, 60_000)
     return () => {
-      mq.removeEventListener('change', apply)
+      rm.removeEventListener('change', apply)
+      off()
       window.clearInterval(t)
     }
   }, [hour])
 
   useEffect(() => {
     setMounted(true)
-    motion.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+    const m = loadSettings().motion
+    motion.reduced = m === 'reduce' || (m === 'auto' && matchMedia('(prefers-reduced-motion: reduce)').matches)
     const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData
     const q = new URLSearchParams(location.search)
     const lite = !hasWebGL() || !!saveData || q.has('lite')
@@ -136,6 +144,15 @@ export default function Root() {
     const root = document.documentElement
     root.classList.toggle('page-scroll', scrollsPage(pathname) || pathname === '/profile')
     root.classList.toggle('profile-page', pathname === '/profile')
+    if (scrollsPage(pathname) || pathname === '/profile') return
+    const top = () => window.scrollY !== 0 && window.scrollTo(0, 0)
+    top()
+    const raf = requestAnimationFrame(top)
+    const t = window.setTimeout(top, 400)
+    return () => {
+      cancelAnimationFrame(raf)
+      window.clearTimeout(t)
+    }
   }, [pathname])
 
   useEffect(() => {

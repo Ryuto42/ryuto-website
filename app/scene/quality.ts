@@ -1,3 +1,4 @@
+import { loadSettings, type QualityPref } from '../lib/settings'
 import { focus, view } from './shared'
 import { getScene, setScene } from './store'
 
@@ -28,11 +29,37 @@ export function save(v: Saved) {
 
 type Conn = { effectiveType?: string; downlink?: number; saveData?: boolean }
 
+function fixedQuality(q: QualityPref): Saved | null {
+  if (q === 'auto') return null
+  return { tier: q, dpr: q === 'high' ? DPR_STEPS[0] : q === 'medium' ? DPR_STEPS[1] : 1 }
+}
+
 export function initialQuality(): Saved {
   const forced = new URLSearchParams(location.search).get('quality') as Tier | null
   if (forced === 'high' || forced === 'medium' || forced === 'low') return { tier: forced, dpr: forced === 'low' ? 1 : DPR_STEPS[0] }
+  const fixed = fixedQuality(loadSettings().quality)
+  if (fixed) {
+    governor.locked = true
+    return fixed
+  }
   const saved = load()
   if (saved) return saved
+  return detectQuality()
+}
+
+export function applyQualityPref(q: QualityPref) {
+  const fixed = fixedQuality(q)
+  governor.locked = !!fixed
+  governor.cooldown = 3
+  if (fixed) return setScene(fixed)
+  try {
+    localStorage.removeItem(KEY)
+  } catch {
+  }
+  setScene(detectQuality())
+}
+
+function detectQuality(): Saved {
   const conn = (navigator as Navigator & { connection?: Conn }).connection
   const slowNet = !!conn && (/(^|-)2g|3g/.test(conn.effectiveType ?? '') || (conn.downlink ?? 10) < 1.5)
   const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8

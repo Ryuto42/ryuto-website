@@ -15,13 +15,17 @@ const profile = site.profile
 
 
 
-function SkillChip({ name, path }: { name: string; path?: string }) {
+function SkillChip({ name, paths }: { name: string; paths: string[] }) {
   return (
     <li className="inline-flex items-center gap-2 rounded-lg border border-dashed border-mizu-300/80 bg-white/40 px-2.5 py-1.5 text-[13px] leading-none text-mizu-900 dark:border-white/15 dark:bg-white/[0.04] dark:text-mizu-100">
-      {path ? (
-        <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden className="shrink-0 fill-current opacity-80">
-          <path d={path} />
-        </svg>
+      {paths.length > 0 ? (
+        <span aria-hidden className="flex shrink-0 gap-1">
+          {paths.map((d, i) => (
+            <svg key={i} viewBox="0 0 24 24" width="15" height="15" className="fill-current opacity-80">
+              <path d={d} />
+            </svg>
+          ))}
+        </span>
       ) : (
         <span aria-hidden className="grid size-[15px] shrink-0 place-items-center rounded-[4px] border border-current text-[9px] font-bold opacity-70">
           {name.slice(0, 1)}
@@ -76,13 +80,13 @@ export default function Profile() {
       body: (
         <div className="divide-y divide-dashed divide-mizu-200/80 border-y border-dashed border-mizu-200/80 dark:divide-white/10 dark:border-white/10">
           {skills.map((g, i) => (
-            <div key={g.title} className="grid gap-2 py-3.5 sm:grid-cols-[150px_1fr] sm:items-center sm:gap-4">
+            <div key={g.title} className="grid gap-2 py-3.5 sm:grid-cols-[215px_1fr] sm:items-center sm:gap-4">
               <h3 className="font-mono text-[12.5px] tracking-wide text-mizu-600 dark:text-mizu-300">
                 {String(i + 1).padStart(2, '0')} {g.title}
               </h3>
               <ul className="flex flex-wrap gap-1.5">
                 {g.items.map((it) => (
-                  <SkillChip key={it.name} name={it.name} path={it.icon?.path} />
+                  <SkillChip key={it.name} name={it.name} paths={(it.icons ?? []).map((icon) => icon.path)} />
                 ))}
               </ul>
             </div>

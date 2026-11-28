@@ -65,7 +65,8 @@ export function TimelineSection() {
   const groups = useMemo(() => {
     const items = allItems().filter((i) => filter === 'all' || i.cat === filter)
     const dir = newest ? -1 : 1
-    const dated = items.filter((i) => i.y !== null).sort((a, b) => dir * (a.y! - b.y! || a.m - b.m || a.d - b.d))
+    const order = new Map(items.map((i, n) => [i.key, n]))
+    const dated = items.filter((i) => i.y !== null).sort((a, b) => dir * (a.y! - b.y! || a.m - b.m || a.d - b.d || order.get(a.key)! - order.get(b.key)!))
     const undated = items.filter((i) => i.y === null)
     const years = [...new Set(dated.map((i) => i.y!))]
     return [...years.map((y) => ({ key: String(y), label: String(y), list: dated.filter((i) => i.y === y) })), ...(undated.length ? [{ key: 'none', label: '時期の記載なし', list: undated }] : [])]

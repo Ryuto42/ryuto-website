@@ -11,7 +11,28 @@ export function IrisOverlay() {
 
   useEffect(() => {
     let raf = 0
+    let last = performance.now()
+    const seen = { direct: null as boolean | null, reveal: 1, still: 0, wait: 0, x: 0, y: 0, r: 0 }
     const tick = () => {
+      const now = performance.now()
+      const dt = Math.min(0.1, (now - last) / 1000)
+      last = now
+      if (focus.r > 0) {
+        if (seen.direct === null) {
+          seen.direct = focus.p >= 1
+          seen.reveal = seen.direct ? 0 : 1
+        }
+        if (seen.reveal < 1) {
+          const home = avatarSpot(innerWidth)
+          const moved = Math.abs(focus.x - seen.x) + Math.abs(focus.y - seen.y) + Math.abs(focus.r - seen.r)
+          seen.still = moved < 0.6 && Math.hypot(focus.x - home.x, focus.y - home.y) < 1.5 ? seen.still + 1 : 0
+          seen.wait += dt
+          if (seen.still > 8 || seen.wait > 2.5) seen.reveal = Math.min(1, seen.reveal + dt / 0.45)
+        }
+        seen.x = focus.x
+        seen.y = focus.y
+        seen.r = focus.r
+      } else if (focus.p === 0) seen.direct = null
       const v = veil.current
       const g = ring.current
       if (v && g) {
@@ -26,7 +47,8 @@ export function IrisOverlay() {
           const x = focus.r > 0 ? focus.x : spot.x
           const y = focus.r > 0 ? focus.y : spot.y
           const r = Math.hypot(w, h) * (1 - k) + target * k
-          const mask = `radial-gradient(circle at ${x}px ${y}px, transparent ${r}px, #000 ${r + 1}px)`
+          const reveal = focus.r > 0 ? seen.reveal * seen.reveal * (3 - 2 * seen.reveal) : 1
+          const mask = `radial-gradient(circle at ${x}px ${y}px, rgb(0 0 0 / ${1 - reveal}) ${r}px, #000 ${r + 1}px)`
           v.style.maskImage = mask
           v.style.webkitMaskImage = mask
           const top = v.firstElementChild as HTMLElement | null
@@ -36,7 +58,7 @@ export function IrisOverlay() {
           }
           g.style.transform = `translate(${x - r}px, ${y - r}px)`
           g.style.width = g.style.height = `${2 * r}px`
-          g.style.opacity = String(focus.page * (target > 0 ? 1 : 0))
+          g.style.opacity = String(focus.page * (target > 0 ? reveal : 0))
         }
       }
       raf = requestAnimationFrame(tick)

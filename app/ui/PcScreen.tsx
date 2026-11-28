@@ -1,7 +1,10 @@
-import { BatteryFull, Box, ExternalLink, FileText, Heart, History, Layers, PawPrint, Shield, Wifi, X } from 'lucide-react'
+import { BatteryFull, Box, ExternalLink, FileText, Heart, History, Layers, PawPrint, RefreshCw, RotateCcw, Settings as Gear, Wifi, X } from 'lucide-react'
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { CHANGELOG, CREDITS, TECH } from '../data/about'
+import { DEFAULT_SETTINGS, loadSettings, saveSettings, type Settings } from '../lib/settings'
+import { MODELS } from '../scene/loader'
+import { applyQualityPref } from '../scene/quality'
 import { useHydrated } from '../lib/hooks'
 import { cleanPath, closePcApp, goBack, isContent, pcApp, pcQuad, view } from '../scene/shared'
 import { getScene } from '../scene/store'
@@ -14,7 +17,7 @@ const TABS = [
   { id: 'models', label: 'モデル', icon: Box },
   { id: 'license', label: 'ライセンス', icon: FileText },
   { id: 'credit', label: 'クレジット', icon: Heart },
-  { id: 'privacy', label: 'プライバシー', icon: Shield },
+  { id: 'settings', label: '設定', icon: Gear },
   { id: 'changelog', label: '更新履歴', icon: History },
 ] as const
 type Tab = (typeof TABS)[number]['id']
@@ -24,7 +27,7 @@ const ICON_BG: Record<Tab, string> = {
   models: 'linear-gradient(135deg,#f6c26b,#e9963f)',
   license: 'linear-gradient(135deg,#a8d8b5,#5f9f78)',
   credit: 'linear-gradient(135deg,#f8b9b2,#e6766c)',
-  privacy: 'linear-gradient(135deg,#9fb4e6,#4f6fb8)',
+  settings: 'linear-gradient(135deg,#c3ccd8,#7c8ba0)',
   changelog: 'linear-gradient(135deg,#e6d2b8,#c99b70)',
 }
 
@@ -33,7 +36,7 @@ const ICON_COLOR: Record<Tab, string> = {
   models: '#e9963f',
   license: '#4f9a6d',
   credit: '#e6766c',
-  privacy: '#4f6fb8',
+  settings: '#6f7f96',
   changelog: '#b98858',
 }
 
@@ -66,6 +69,7 @@ export function PcScreen() {
   const el = useRef<HTMLDivElement>(null)
 
   const apply = useRef<() => boolean>(() => true)
+  const wasFlat = useRef(false)
   apply.current = () => {
     const d = el.current
     if (!onAbout && view.at !== 'about') return false
@@ -75,10 +79,15 @@ export function PcScreen() {
     const k = view.at === 'about' ? view.cam : 0
     const flat = getScene().lite || (onAbout && view.at === 'about' && view.p >= 1)
     if (flat) {
+      if (!wasFlat.current && d.style.opacity !== '' && Number(d.style.opacity) < 1) d.animate([{ opacity: Number(d.style.opacity) }, { opacity: 1 }], { duration: 450, easing: 'ease-out' })
+      wasFlat.current = true
       d.style.transform = ''
       d.style.opacity = '1'
       d.style.pointerEvents = ''
-    } else if (view.at !== 'about' || !pcQuad.ok) {
+      return true
+    }
+    wasFlat.current = false
+    if (view.at !== 'about' || !pcQuad.ok) {
       d.style.opacity = '0'
       d.style.pointerEvents = 'none'
     } else {
@@ -226,7 +235,7 @@ function PcDesktop({ onAbout }: { onAbout: boolean }) {
               )}
               {tab === 'license' && <Licenses />}
               {tab === 'credit' && <Credits />}
-              {tab === 'privacy' && <Privacy />}
+              {tab === 'settings' && <SettingsApp />}
               {tab === 'changelog' && <Changelog />}
             </div>
           </section>
@@ -315,14 +324,60 @@ function Credits() {
   )
 }
 
-function Privacy() {
+function Choice<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
   return (
-    <div className="max-w-prose space-y-3">
-      <p>このサイトは Cookie・アクセス解析・広告を使っていません。フォームもないので、入力した情報を集めることもありません。</p>
-      <p>操作の案内を見たかどうかと、3D の画質の設定だけを、ブラウザの保存領域（localStorage）に残しています。この端末の中だけにあり、どこにも送りません。</p>
-      <p>住人の暮らしや窓の外の空は、見ている人の端末の時計で決めています。時刻はブラウザの中だけで使い、どこにも送りません。</p>
-      <p>サイトは Cloudflare Pages で配信しています。配信の仕組みとして、Cloudflare のサーバーに一般的なアクセスの記録が残る場合があります。</p>
-      <p>Works のリンクや Contact の SNS は外部のサイトに移ります。移った先の扱いは、それぞれのサイトの方針に従います。</p>
+    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <span className="font-bold">{label}</span>
+      <div role="radiogroup" aria-label={label} className="flex rounded-full bg-mizu-50 p-1 dark:bg-mizu-900">
+        {options.map(([v, text]) => (
+          <button
+            key={v}
+            type="button"
+            role="radio"
+            aria-checked={value === v}
+            onClick={() => onChange(v)}
+            className={`flex-1 rounded-full px-3 py-1.5 text-[13px] font-bold whitespace-nowrap transition-colors duration-200 ${value === v ? 'bg-mizu-600 text-white' : 'text-mizu-800 dark:text-mizu-100'}`}
+          >
+            {text}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function SettingsApp() {
+  const [s, setS] = useState<Settings>(DEFAULT_SETTINGS)
+  const [reloading, setReloading] = useState(false)
+  useEffect(() => setS(loadSettings()), [])
+  const update = (patch: Partial<Settings>) => {
+    const next = { ...s, ...patch }
+    setS(next)
+    saveSettings(next)
+    if (patch.quality) applyQualityPref(patch.quality)
+  }
+  const reloadModels = async () => {
+    setReloading(true)
+    await Promise.all(MODELS.map((m) => fetch(m.src, { cache: 'reload' }).catch(() => null)))
+    location.reload()
+  }
+  const button = 'fade-hover inline-flex items-center gap-2 rounded-full bg-mizu-50 px-4 py-2 text-[13px] font-bold text-mizu-800 disabled:opacity-60 dark:bg-mizu-900 dark:text-mizu-100'
+  return (
+    <div className="mx-auto w-full max-w-xl space-y-5">
+      <Choice label="テーマ" value={s.theme} options={[['auto', '時刻に合わせる'], ['light', 'ライト'], ['dark', 'ダーク']]} onChange={(theme) => update({ theme })} />
+      <Choice label="画質" value={s.quality} options={[['auto', '自動'], ['high', '高'], ['medium', '中'], ['low', '低']]} onChange={(quality) => update({ quality })} />
+      <Choice label="動き" value={s.motion} options={[['auto', '端末に合わせる'], ['reduce', '減らす'], ['full', 'すべて']]} onChange={(motion) => update({ motion })} />
+      <div className="flex flex-wrap justify-center gap-2 border-t border-mizu-100 pt-5 dark:border-white/10">
+        <button type="button" onClick={reloadModels} disabled={reloading} className={button}>
+          <RefreshCw size={15} className={reloading ? 'animate-spin' : ''} />
+          {reloading ? '読み込み直しています…' : 'モデルを読み込み直す'}
+        </button>
+        <button type="button" onClick={() => update(DEFAULT_SETTINGS)} className={button}>
+          <RotateCcw size={15} />
+          初期値に戻す
+        </button>
+      </div>
+      <p className="text-center text-xs text-mizu-600 dark:text-mizu-300">設定はこの端末のブラウザに保存され、次に開いたときもこの設定で表示します。</p>
     </div>
   )
 }
