@@ -1,0 +1,145 @@
+html.card-page {
+  background: #070b11;
+}
+
+.card-font-jp {
+  font-family: "Zen Old Mincho", "Hiragino Mincho ProN", serif;
+}
+.card-font-en {
+  font-family: "Cormorant Garamond", "Times New Roman", serif;
+}
+
+.card-size {
+  width: min(86vw, 350px, calc((100svh - 150px) * 55 / 91));
+  aspect-ratio: 55 / 91;
+}
+
+.card-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation:
+    card-line-draw 0.6s cubic-bezier(0.65, 0, 0.35, 1) 0.05s forwards,
+    card-line-out 0.4s ease 0.6s forwards;
+}
+@keyframes card-line-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes card-line-out {
+  to {
+    opacity: 0;
+  }
+}
+
+.card-intro {
+  transform-style: preserve-3d;
+  animation: card-in 1.15s cubic-bezier(0.16, 1, 0.3, 1) 0.45s both;
+}
+@keyframes card-in {
+  0% {
+    opacity: 0;
+    transform: translateY(22vh) rotateX(58deg) rotateY(-270deg) scale(0.35);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.card-shadow {
+  animation: fade-in 1s ease 0.9s both;
+}
+.card-bg {
+  animation: fade-in 1.6s ease 0.1s both;
+}
+.card-waves {
+  animation: fade-in 1s ease 1.2s both;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.card-float {
+  transform-style: preserve-3d;
+  animation: card-float 7s ease-in-out 1.9s infinite;
+}
+@keyframes card-float {
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.card-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  container-type: inline-size;
+}
+.card-back {
+  transform: rotateY(180deg);
+}
+.card-paper {
+  background: linear-gradient(160deg, #ffffff 0%, #f2f7fa 34%, #dde8ef 50%, #f8fbfd 63%, #e6eef4 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.75);
+}
+
+.card-glare {
+  background: radial-gradient(circle at var(--gx, 30%) var(--gy, 20%), rgba(255, 255, 255, 0.55), transparent 55%);
+  mix-blend-mode: soft-light;
+}
+
+.card-reveal {
+  opacity: 0;
+  animation: card-reveal 1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes card-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(0.6em);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+.card-rule {
+  transform-origin: left;
+  animation: card-rule 1.1s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+@keyframes card-rule {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.card-hint {
+  animation: fade-in 0.8s ease 2.2s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-line {
+    display: none;
+  }
+  .card-intro,
+  .card-float,
+  .card-shadow,
+  .card-bg,
+  .card-waves,
+  .card-reveal,
+  .card-rule,
+  .card-hint {
+    animation: none;
+    opacity: 1;
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "outfits": [
+    {
+      "name": "oxford",
+      "sleeve": "#bfe0f3",
+      "fore": "#bfe0f3",
+      "pants": "#d8c3a2",
+      "shoes": "#f4f4f2"
+    },
+    {
+      "name": "border",
+      "sleeve": "#fbfbf8",
+      "fore": "#f6cfb4",
+      "pants": "#5f82ab",
+      "shoes": "#2e3f5c"
+    },
+    {
+      "name": "cardigan",
+      "sleeve": "#a8d9cc",
+      "fore": "#a8d9cc",
+      "pants": "#d3d8de",
+      "shoes": "#f4f4f2"
+    },
+    {
+      "name": "hoodie",
+      "sleeve": "#7cc4e8",
+      "fore": "#7cc4e8",
+      "pants": "#33435c",
+      "shoes": "#f4f4f2"
+    },
+    {
+      "name": "denim",
+      "sleeve": "#93b5da",
+      "fore": "#93b5da",
+      "pants": "#f2efe8",
+      "shoes": "#8a5a3c"
+    },
+    {
+      "name": "pajamas",
+      "sleeve": "#e3f1fa",
+      "fore": "#e3f1fa",
+      "pants": "#cfe6f5",
+      "shoes": "#e9eef2"
+    }
+  ],
+  "expressions": [
+    "smile",
+    "laugh",
+    "focus",
+    "sleep",
+    "smile_blink",
+    "focus_blink"
+  ],
+  "throwRelease": 0.45
+}

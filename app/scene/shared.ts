@@ -1,0 +1,170 @@
+export const intro = {
+  shown: 0,
+  shiver: 0,
+  pull: 0,
+  snapSleep: false,
+  skip: false,
+  screen: { x: 0.5, y: 0.5 },
+  count: 0,
+}
+
+export const focus = {
+  want: null as 'profile' | null,
+  p: 0,
+  iris: 0,
+  cam: 0,
+  page: 0,
+  x: 0,
+  y: 0,
+  r: 0,
+}
+
+export const FACE_FILL = 0.74
+
+export const BACK_ROW = 72
+
+export function avatarSpot(width: number) {
+  const small = width < 640
+  const r = small ? 44 : 60
+  const pad = small ? 20 : 32
+  const top = pad + (small ? 44 : BACK_ROW)
+  return { x: pad + r, y: top + r, r, pad }
+}
+
+export const nav = { go: (_to: string, _opts?: { viewTransition?: boolean; replace?: boolean; preventScrollReset?: boolean }) => {} }
+
+export type Place = 'works' | 'about' | 'contact'
+export const PLACES: Place[] = ['works', 'about', 'contact']
+export const cleanPath = (pathname: string) => (pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname)
+
+export const placeOf = (pathname: string) => PLACES.find((p) => pathname === `/${p}` || pathname.startsWith(`/${p}/`)) ?? null
+
+export const view = {
+  want: null as Place | null,
+  at: null as Place | null,
+  p: 0,
+  cam: 0,
+  page: 0,
+  x: 0,
+  y: 0,
+}
+
+export const hoverSpot = { x: 0, y: 0 }
+
+export const hintSpot = { x: 0, y: 0 }
+
+export const zoneGo = { enter: (_id: Place) => {} }
+
+export const marker = { x: 0, z: 0, t: -1 }
+
+export const worksSel = { slug: null as string | null, hover: null as string | null }
+
+export const motion = { reduced: false }
+
+export const pcQuad = { pts: new Float32Array(8), ok: false, onUpdate: null as (() => void) | null }
+
+export const backTarget = (pathname: string, search = '') => {
+  const p = cleanPath(pathname)
+  if (/^\/works\/./.test(p)) return '/works'
+  if (p === '/about/models' || (p === '/about' && /[?&]tab=/.test(search))) return '/about'
+  return '/'
+}
+
+export function goBack() {
+  if (cleanPath(location.pathname) === '/') return
+  const to = backTarget(location.pathname, location.search)
+  if (to === '/about') return closePcApp()
+  morphTo(to)
+}
+
+export const pcApp = { pushed: false }
+
+export function closePcApp() {
+  if (pcApp.pushed) {
+    pcApp.pushed = false
+    return history.back()
+  }
+  nav.go('/about', { replace: true, preventScrollReset: true })
+}
+
+const isWorkDetail = (p: string) => /^\/works\/./.test(cleanPath(p))
+const isWorks = (p: string) => cleanPath(p) === '/works'
+
+export const isWebKit = () => typeof navigator !== 'undefined' && /AppleWebKit/.test(navigator.userAgent) && !/(Chrome|Chromium|Edg)\//.test(navigator.userAgent)
+
+function navWithTransition(to: string, cls: string, keepScroll = false) {
+  const root = document.documentElement
+  root.classList.add(cls)
+  const doc = document as Document & { startViewTransition: (cb: () => unknown) => { finished: Promise<void> } }
+  const original = doc.startViewTransition.bind(doc)
+  let done = false
+  const finish = () => {
+    if (done) return
+    done = true
+    doc.startViewTransition = original
+    root.classList.remove(cls)
+  }
+  doc.startViewTransition = (cb) => {
+    doc.startViewTransition = original
+    const t = original(cb)
+    t.finished.finally(finish)
+    return t
+  }
+  window.setTimeout(finish, 3000)
+  nav.go(to, { viewTransition: true, preventScrollReset: keepScroll })
+}
+
+export function morphTo(to: string) {
+  const from = location.pathname
+  const pair = (isWorks(from) && isWorkDetail(to)) || (isWorkDetail(from) && isWorks(to))
+  const keep = isWorks(to)
+  if (pair && isWebKit()) return fadePanelTo(to, keep)
+  const morph = 'startViewTransition' in document && pair
+  if (!morph) {
+    const fade = 'startViewTransition' in document && cleanPath(to) === '/' && cleanPath(from) !== '/' && cleanPath(from) !== '/profile' && placeOf(cleanPath(from)) !== 'about'
+    return fade ? navWithTransition(to, 'vt-page') : nav.go(to)
+  }
+  const slug = (isWorkDetail(to) ? cleanPath(to) : cleanPath(from)).split('/')[2]
+  worksScroll.slug = slug
+  vtGlass.names = [`work-${slug}`, 'works-list']
+  vtGlass.toDetail = isWorkDetail(to)
+  navWithTransition(to, 'vt-morph', keep)
+}
+
+export const panelEnter = { pending: false }
+
+function fadePanelTo(to: string, keep: boolean) {
+  const panel = document.querySelector<HTMLElement>('main section[data-content]')
+  if (panel) {
+    const r = panel.getBoundingClientRect()
+    const top = Math.max(0, r.top)
+    const bottom = Math.min(innerHeight, r.bottom)
+    const frame = document.createElement('div')
+    Object.assign(frame.style, { position: 'fixed', left: `${r.left}px`, top: `${top}px`, width: `${r.width}px`, height: `${Math.max(0, bottom - top)}px`, overflow: 'hidden', zIndex: '41', pointerEvents: 'none', borderRadius: r.top >= 0 && r.bottom <= innerHeight ? '28px' : '' })
+    const ghost = panel.cloneNode(true) as HTMLElement
+    ghost.removeAttribute('data-content')
+    const dark = document.documentElement.classList.contains('dark')
+    Object.assign(ghost.style, { position: 'absolute', left: '0', top: `${r.top - top}px`, width: `${r.width}px`, height: `${r.height}px`, margin: '0', viewTransitionName: 'none', backdropFilter: 'none', webkitBackdropFilter: 'none', background: dark ? 'rgb(24 34 44 / 0.9)' : 'rgb(255 255 255 / 0.88)' })
+    frame.appendChild(ghost)
+    document.body.appendChild(frame)
+    frame.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-out', fill: 'forwards' }).finished.finally(() => frame.remove())
+  }
+  panelEnter.pending = true
+  nav.go(to, { preventScrollReset: keep })
+}
+
+export function pageTo(to: string) {
+  const from = cleanPath(location.pathname)
+  const target = cleanPath(to)
+  if (from === '/' || target === '/' || from === target || !('startViewTransition' in document)) return nav.go(to)
+  navWithTransition(to, 'vt-page')
+}
+
+export const isPageSwap = (from: string | null, to: string) =>
+  !!from && cleanPath(from) !== '/' && cleanPath(to) !== '/' && placeOf(from) !== placeOf(to)
+
+export const vtGlass = { names: [] as string[], toDetail: true }
+
+export const worksScroll = { top: 0, slug: null as string | null }
+
+export const isContent = (t: EventTarget | null) => !!(t as HTMLElement | null)?.closest?.('[data-content], a, button, input, select, textarea, video, label, dialog')
