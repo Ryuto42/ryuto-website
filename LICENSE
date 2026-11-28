@@ -1,0 +1,22 @@
+Copyright (c) 2026 Ryuto Kobayashi. All rights reserved.
+
+This repository is public so that its source code can be read and referenced.
+No license is granted to copy, modify, redistribute, or reuse any part of it,
+including the source code, 3D models, images, text, and design, without prior
+written permission from the copyright holder.
+
+Third-party software, fonts, and icons included in or used by this project
+remain under their own licenses. They are listed in the site's "About > License"
+window (generated from package dependencies at build time).
+
+---
+
+Copyright (c) 2026 小林 琉斗. All rights reserved.
+
+このリポジトリは、ソースコードを読んだり参考にしたりできるよう公開しています。
+ソースコード・3D モデル・画像・文章・デザインを含むすべてについて、著作権者の
+書面による許可なく、複製・改変・再配布・再利用することは許諾していません。
+
+このプロジェクトが含む、または利用している第三者のソフトウェア・フォント・
+アイコンは、それぞれのライセンスに従います。一覧はサイトの「About > ライセンス」
+（ビルド時に依存パッケージから生成）にあります。
