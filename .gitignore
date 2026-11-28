@@ -16,7 +16,9 @@ blender/renders
 *.blend1
 __pycache__
 
-.claude/settings.local.json
+.claude/
+.cursor/
+.codex/
 
 .DS_Store
 Thumbs.db
@@ -29,3 +31,7 @@ npm-debug.log*
 app/data/works.json
 public/works/
 public/.works-next/
+works.overrides.json
+*.tsbuildinfo
+coverage/
+.cache/
