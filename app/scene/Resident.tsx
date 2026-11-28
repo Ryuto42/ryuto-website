@@ -158,7 +158,27 @@ export function Resident() {
     return () => mixer.removeEventListener('finished', onFinished)
   }, [actions, mixer])
 
+  const body = useMemo(() => {
+    const meshes: THREE.Mesh[] = []
+    scene.traverse((o) => (o as THREE.Mesh).isMesh && meshes.push(o as THREE.Mesh))
+    return { meshes, rc: new THREE.Raycaster(), out: [] as THREE.Intersection[] }
+  }, [scene])
+  const onBody = (e: ThreeEvent<PointerEvent | MouseEvent>) => {
+    if (getScene().life === 'sleep') return true
+    const { meshes, rc, out } = body
+    rc.ray.copy(e.ray)
+    out.length = 0
+    for (const m of meshes) {
+      if (!m.visible) continue
+      const cast = (m as THREE.SkinnedMesh).isSkinnedMesh ? THREE.SkinnedMesh.prototype.raycast : THREE.Mesh.prototype.raycast
+      cast.call(m, rc, out)
+      if (out.length) return true
+    }
+    return false
+  }
+
   const onTap = (e: ThreeEvent<PointerEvent>) => {
+    if (!onBody(e)) return
     e.stopPropagation()
     const s = getScene()
     if (!s.life || s.phase !== 'ready' || focus.p > 0 || view.want || view.p > 0 || waking.current > 0) return
@@ -269,11 +289,15 @@ export function Resident() {
         ref={group}
         scale={RES_SCALE}
         dispose={null}
+        userData={{ passThrough: true }}
         onPointerDown={onTap}
-        onPointerOver={() => {
-          if (tappable) document.body.style.cursor = 'pointer'
+        onClick={(e) => onBody(e) && e.stopPropagation()}
+        onPointerMove={(e) => {
+          if (!tappable || !onBody(e)) return
+          e.stopPropagation()
+          document.body.style.cursor = 'pointer'
+          hoverThing(e, 'プロフィールを見る')
         }}
-        onPointerMove={(e) => tappable && hoverThing(e, 'プロフィールを見る')}
         onPointerOut={() => {
           document.body.style.cursor = ''
           hoverThing(null, null)

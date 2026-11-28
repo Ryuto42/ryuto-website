@@ -39,7 +39,8 @@ export default function NotFound() {
   const [three, setThree] = useState(false)
   const [shown, setShown] = useState(false)
   useEffect(() => {
-    setThree(hasWebGL())
+    const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData
+    setThree(hasWebGL() && !saveData && !new URLSearchParams(location.search).has('lite'))
   }, [])
   useEffect(() => {
     const tick = () => setHour(currentHour())
@@ -49,7 +50,6 @@ export default function NotFound() {
   }, [])
 
   const sky = skyAt(hour)
-  const night = sky.night > 0.5
 
   return (
     <main
@@ -69,7 +69,7 @@ export default function NotFound() {
         <h1 className="text-[clamp(4rem,18vw,9rem)] leading-none font-extrabold tracking-tight">404</h1>
         <div className="relative aspect-[4/3] w-[min(86vw,440px,52vh)]">
           {three && (
-            <div className={`absolute inset-0 transition-opacity duration-700 [mask-image:linear-gradient(to_bottom,#000_86%,transparent)] ${shown ? 'opacity-100' : 'opacity-0'}`}>
+            <div className={`absolute inset-0 transition-opacity duration-700 [mask-image:linear-gradient(to_bottom,#000_92%,transparent)] ${shown ? 'opacity-100' : 'opacity-0'}`}>
               <Suspense fallback={null}>
                 <SleepyDog onReady={() => setShown(true)} />
               </Suspense>
@@ -78,7 +78,7 @@ export default function NotFound() {
           <div className={`absolute inset-x-[11%] top-[18%] transition-opacity duration-500 ${shown ? 'opacity-0' : 'opacity-100'}`}>
             <Dog pose="sleep" size="100%" />
             <div
-              className={`bubble ${night ? 'bubble-night' : ''} pointer-events-none absolute aspect-square w-[34%]`}
+              className={`bubble ${sky.night > 0.5 ? 'bubble-night' : ''} pointer-events-none absolute aspect-square w-[34%]`}
               style={{ left: '93%', top: '72.6%', translate: '-14% -86%', transformOrigin: '14% 86%', animation: 'bubble-breathe 3s ease-in-out infinite' }}
             />
           </div>

@@ -2,7 +2,7 @@ import { modelUrl } from '../scene/loader'
 import { Bounds, OrbitControls, useAnimations, useGLTF } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
 import { Pause, Play } from 'lucide-react'
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import * as THREE from 'three'
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js'
@@ -105,6 +105,14 @@ export default function ModelViewer() {
   const [wire, setWire] = useState(false)
   const [spin, setSpin] = useState(true)
   const [stats, setStats] = useState<Omit<Stats, 'bytes'> | null>(null)
+  const [shown, setShown] = useState<string | null>(null)
+  const onModel = useCallback(
+    (st: Omit<Stats, 'bytes'>) => {
+      setStats(st)
+      setShown(id + part)
+    },
+    [id, part],
+  )
   const [bytes, setBytes] = useState<number | null>(null)
 
   useEffect(() => {
@@ -125,13 +133,13 @@ export default function ModelViewer() {
   return (
     <div className="flex h-full min-h-[420px] flex-col lg:flex-row">
       <div className="relative min-h-[260px] flex-1 bg-gradient-to-b from-mizu-50 to-mizu-100 dark:from-mizu-900 dark:to-mizu-950">
-        <Canvas camera={{ fov: 35, position: [1.2, 0.9, 1.6], near: 0.01, far: 50 }} dpr={[1, 1.75]} gl={{ antialias: true, toneMapping: THREE.NeutralToneMapping }}>
+        <Canvas camera={{ fov: 35, position: [1.2, 0.9, 1.6], near: 0.01, far: 50 }} dpr={[1, 1.75]} gl={{ antialias: true, toneMapping: THREE.NeutralToneMapping }} style={{ opacity: shown === id + part ? 1 : 0, transition: 'opacity .5s ease-out' }}>
           <hemisphereLight args={['#ffffff', '#c9b79f', 1.6]} />
           <directionalLight position={[2, 3, 2]} intensity={1.6} />
           <directionalLight position={[-2, 1.5, -1]} intensity={0.5} color="#bfe6f7" />
           <Suspense fallback={null}>
             <Bounds fit clip observe margin={1.25} key={id + part}>
-              <Model id={id} part={part} anim={anim} wire={wire} onStats={setStats} onAnims={setAnims} />
+              <Model id={id} part={part} anim={anim} wire={wire} onStats={onModel} onAnims={setAnims} />
             </Bounds>
           </Suspense>
           <OrbitControls makeDefault autoRotate={spin} autoRotateSpeed={1.2} enablePan={false} />

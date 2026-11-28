@@ -162,7 +162,7 @@ def reshape():
     return {'ok': True}
 
 
-TOES = {'FL': 'paw.L', 'FR': 'paw.R', 'HL': 'hfoot.L', 'HR': 'hfoot.R'}
+TOES = {'FL': 'fpaw.L', 'FR': 'fpaw.R', 'HL': 'hfoot.L', 'HR': 'hfoot.R'}
 
 
 def ground_run(passes=2):
@@ -293,15 +293,83 @@ def reshape4():
     return {'ok': True}
 
 
+FEET_VERSION = 1
+WRIST_Z = 0.08
+
+
+def add_front_feet():
+    o = bpy.data.objects['DogWeb']
+    if o.get('feet_version', 0) >= FEET_VERSION:
+        return {'skipped': True}
+    arm = bpy.data.objects['StandRig']
+    if bpy.context.object and bpy.context.object.mode != 'OBJECT':
+        bpy.ops.object.mode_set(mode='OBJECT')
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.mode_set(mode='EDIT')
+    eb = arm.data.edit_bones
+    for side in 'LR':
+        paw = eb[f'paw.{side}']
+        t = (paw.head.z - WRIST_Z) / (paw.head.z - paw.tail.z)
+        head = paw.head.lerp(paw.tail, t)
+        b = eb.get(f'fpaw.{side}') or eb.new(f'fpaw.{side}')
+        b.head = head
+        b.tail = (head.x, head.y - 0.06, 0.02)
+        b.roll = 0
+        b.parent = paw
+        b.use_deform = True
+    bpy.ops.object.mode_set(mode='OBJECT')
+    before = read_weights(o)
+    after = []
+    for v, w0 in zip(o.data.vertices, before):
+        w = dict(w0)
+        for side in 'LR':
+            n = f'paw.{side}'
+            if n in w:
+                f = sm(WRIST_Z + 0.02, WRIST_Z - 0.03, v.co.z)
+                moved = w[n] * f
+                w[n] -= moved
+                w[f'fpaw.{side}'] = w.get(f'fpaw.{side}', 0) + moved
+        after.append({k: x for k, x in w.items() if x > 1e-4})
+    after = [dict(sorted(w.items(), key=lambda kv: -kv[1])[:4]) for w in after]
+    write_weights(o, before, after)
+    o['feet_version'] = FEET_VERSION
+    return {'ok': True}
+
+
+def ground_clip(name, passes=2):
+    import dog
+    import dog_real_motion as M
+    arm = bpy.data.objects['StandRig']
+    web = bpy.data.objects['DogWeb']
+    sc = bpy.context.scene
+    frames, fn = M.ANIMS[name]
+    M.GROUND[name] = [0.0] * (frames + 1)
+    for _ in range(passes):
+        dog._bake(arm, name, frames, fn, step=1)
+        arm.animation_data.action = bpy.data.actions[name]
+        lift = []
+        for f in range(frames + 1):
+            sc.frame_set(f)
+            e = web.evaluated_get(bpy.context.evaluated_depsgraph_get())
+            m = e.to_mesh()
+            lift.append(-min((web.matrix_world @ v.co).z for v in m.vertices))
+            e.to_mesh_clear()
+        M.GROUND[name] = [old + max(d, 0.0) for old, d in zip(M.GROUND[name], lift)]
+    dog._bake(arm, name, frames, fn, step=2)
+    return [round(x, 3) for x in M.GROUND[name][::6]]
+
+
 def bake_all():
     import dog
     import dog_real_motion as motion
     arm = bpy.data.objects['StandRig']
     bpy.context.scene.render.fps = 30
     for name, (frames, fn) in motion.ANIMS.items():
-        if name != 'run':
+        if name not in ('run', 'lie', 'wake'):
             dog._bake(arm, name, frames, fn, step=1 if name == 'wag' else 2)
     ground_run()
+    ground_clip('lie')
+    ground_clip('wake')
     return list(motion.ANIMS)
 
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router'
-import { intro, placeOf } from '../scene/shared'
+import { cleanPath, intro, placeOf } from '../scene/shared'
 import { useScene } from '../scene/store'
 import { Pop } from './Pop'
 
@@ -8,7 +8,7 @@ export function IntroOverlay() {
   const phase = useScene((s) => s.phase)
   const lite = useScene((s) => s.lite)
   const { pathname } = useLocation()
-  const dark = phase === 'boot' && !lite && !placeOf(pathname)
+  const dark = phase === 'boot' && !lite && !placeOf(pathname) && cleanPath(pathname) !== '/profile'
   const [pop, setPop] = useState<{ x: number; y: number; key: number } | null>(null)
 
   useEffect(() => {

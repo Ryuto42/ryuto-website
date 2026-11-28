@@ -13,8 +13,15 @@ function noteMoved() {
   if (!getScene().moved) setScene({ moved: true })
 }
 
+export function firstHit(e: { intersections: THREE.Intersection[] }) {
+  return e.intersections.find((i) => {
+    for (let o: THREE.Object3D | null = i.object; o; o = o.parent) if (o.userData.passThrough) return false
+    return true
+  })
+}
+
 export function onRoomClick(e: ThreeEvent<MouseEvent>, root: THREE.Object3D) {
-  const first = e.intersections[0]
+  const first = firstHit(e)
   if (!first || (!canControl() && !view.want && !focus.want)) return
   let named: THREE.Object3D | null = first.object
   while (named && !FLOORISH.has(named.name) && !THINGS[named.name] && named !== root) named = named.parent
@@ -43,7 +50,7 @@ export function onRoomClick(e: ThreeEvent<MouseEvent>, root: THREE.Object3D) {
 }
 
 export function placeAt(e: ThreeEvent<PointerEvent>, root: THREE.Object3D): ZoneId | null {
-  const first = e.intersections[0]
+  const first = firstHit(e)
   let inRoom = false
   for (let o: THREE.Object3D | null = first?.object ?? null; o; o = o.parent) if (o === root) inRoom = true
   if (!first || !inRoom) return null

@@ -1,5 +1,5 @@
 import { ContactShadows, useAnimations, useGLTF } from '@react-three/drei'
-import { Canvas, createPortal, useFrame } from '@react-three/fiber'
+import { Canvas, createPortal, useFrame, useThree } from '@react-three/fiber'
 import { Suspense, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { addFurShells } from './dogFur'
@@ -7,8 +7,7 @@ import { noseAnchor, smoothClips } from './dogModel'
 import { modelUrl } from './loader'
 import { NoseBubble, type NoseBubbleHandle } from './NoseBubble'
 
-const TARGET = new THREE.Vector3(0.05, 0.015, 0.03)
-const CAMERA = TARGET.clone().addScaledVector(new THREE.Vector3(0, 0.62, Math.SQRT2).normalize(), 0.72)
+const VIEW = new THREE.Vector3(-0.38, 0.38, 1).normalize()
 const SUN = new THREE.Vector3(-0.6, 0.85, -0.81).multiplyScalar(5)
 
 function SleepingDog({ onReady, onFloor }: { onReady: () => void; onFloor: (y: number) => void }) {
@@ -25,6 +24,7 @@ function SleepingDog({ onReady, onFloor }: { onReady: () => void; onFloor: (y: n
   const ready = useEffectEvent(onReady)
   const floor = useEffectEvent(onFloor)
   const fitted = useRef(0)
+  const camera = useThree((st) => st.camera) as THREE.PerspectiveCamera
 
   useEffect(() => {
     const saved: [THREE.Material, THREE.BlendingEquation | null, THREE.BlendingSrcFactor | null, THREE.BlendingDstFactor | null][] = []
@@ -58,7 +58,12 @@ function SleepingDog({ onReady, onFloor }: { onReady: () => void; onFloor: (y: n
       const body = scene.getObjectByName('DogWeb') as THREE.SkinnedMesh | undefined
       if (body?.isSkinnedMesh) {
         body.computeBoundingBox()
-        floor(new THREE.Box3().copy(body.boundingBox!).applyMatrix4(body.matrixWorld).min.y)
+        const box = new THREE.Box3().copy(body.boundingBox!).applyMatrix4(body.matrixWorld)
+        floor(box.min.y)
+        const center = box.getCenter(new THREE.Vector3())
+        const radius = box.getSize(new THREE.Vector3()).length() / 2
+        camera.position.copy(center).addScaledVector(VIEW, (radius * 0.8) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)))
+        camera.lookAt(center)
       }
       ready()
     }
@@ -79,8 +84,7 @@ export default function SleepyDog({ onReady }: { onReady: () => void }) {
   return (
     <Canvas
       dpr={[1, 2]}
-      camera={{ fov: 30, position: CAMERA.toArray(), near: 0.01, far: 10 }}
-      onCreated={({ camera }) => camera.lookAt(TARGET)}
+      camera={{ fov: 30, position: [0, 0.3, 1], near: 0.01, far: 10 }}
       gl={{ alpha: true, premultipliedAlpha: false, antialias: true, toneMapping: THREE.NeutralToneMapping }}
     >
       <hemisphereLight args={['#ffffff', '#d9c2a6', 0.9]} />

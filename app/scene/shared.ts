@@ -94,7 +94,8 @@ export const isWebKit = () => typeof navigator !== 'undefined' && /AppleWebKit/.
 
 function navWithTransition(to: string, cls: string, keepScroll = false) {
   const root = document.documentElement
-  root.classList.add(cls)
+  const classes = cls.split(' ')
+  root.classList.add(...classes)
   const doc = document as Document & { startViewTransition: (cb: () => unknown) => { finished: Promise<void> } }
   const original = doc.startViewTransition.bind(doc)
   let done = false
@@ -102,7 +103,7 @@ function navWithTransition(to: string, cls: string, keepScroll = false) {
     if (done) return
     done = true
     doc.startViewTransition = original
-    root.classList.remove(cls)
+    root.classList.remove(...classes)
   }
   doc.startViewTransition = (cb) => {
     doc.startViewTransition = original
@@ -128,7 +129,7 @@ export function morphTo(to: string) {
   worksScroll.slug = slug
   vtGlass.names = [`work-${slug}`, 'works-list']
   vtGlass.toDetail = isWorkDetail(to)
-  navWithTransition(to, 'vt-morph', keep)
+  navWithTransition(to, vtGlass.toDetail ? 'vt-morph' : 'vt-morph vt-back', keep)
 }
 
 export const panelEnter = { pending: false }
@@ -168,3 +169,6 @@ export const vtGlass = { names: [] as string[], toDetail: true }
 export const worksScroll = { top: 0, slug: null as string | null }
 
 export const isContent = (t: EventTarget | null) => !!(t as HTMLElement | null)?.closest?.('[data-content], a, button, input, select, textarea, video, label, dialog')
+
+export const mounted = { dog: false, resident: false, room: false }
+export const allMounted = () => mounted.dog && mounted.resident && mounted.room

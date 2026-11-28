@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
-import { intro, placeOf } from '../scene/shared'
+import { cleanPath, intro, placeOf } from '../scene/shared'
 import { getScene, useScene } from '../scene/store'
 
 const SPEED = 30
@@ -31,7 +31,9 @@ export function LoadCounter() {
   const [gone, setGone] = useState(false)
   const [instant, setInstant] = useState(false)
   const cur = useRef(0)
-  const onDark = !placeOf(useLocation().pathname)
+  const path = cleanPath(useLocation().pathname)
+  const onDark = !placeOf(path) && path !== '/profile'
+  const overDock = placeOf(path) === 'about'
 
   useEffect(() => {
     if (lite !== false) return
@@ -76,7 +78,7 @@ export function LoadCounter() {
   const frac = x * x * (3 - 2 * x)
   const tens = Math.floor(n / 10) + (n % 10 === 9 ? frac : 0)
   const hundreds = Math.floor(n / 100) + (n % 100 === 99 ? frac : 0)
-  const done = n >= 100 && phase !== 'boot' && phase !== 'dark'
+  const done = phase !== 'boot' && phase !== 'dark'
   const band = (top: boolean) =>
     ({
       WebkitBackdropFilter: 'blur(3px)',
@@ -92,7 +94,7 @@ export function LoadCounter() {
       aria-valuenow={n}
       aria-valuemin={0}
       aria-valuemax={100}
-      className={`pointer-events-none fixed inset-x-0 z-[45] flex justify-center transition-opacity duration-500 ${onDark ? 'bottom-[calc(96px+env(safe-area-inset-bottom))] sm:bottom-6' : 'top-[calc(28px+env(safe-area-inset-top))] sm:top-auto sm:bottom-6'}`}
+      className={`pointer-events-none fixed inset-x-0 z-[45] flex justify-center transition-opacity duration-500 ${onDark ? 'bottom-[calc(96px+env(safe-area-inset-bottom))] sm:bottom-6' : `top-[calc(28px+env(safe-area-inset-top))] sm:top-auto ${overDock ? 'sm:bottom-[112px]' : 'sm:bottom-6'}`}`}
       style={{ opacity: done ? 0 : 1 }}
     >
       <span className={`flex items-center gap-1.5 font-bold tabular-nums ${onDark ? 'text-mizu-100' : 'text-mizu-700 dark:text-mizu-200'}`}>

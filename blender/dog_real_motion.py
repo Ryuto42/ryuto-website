@@ -116,20 +116,25 @@ DOWN = {
     'tail': {'rot': (-95, 0, 0)},
 }
 
-SLEEP = merge(DOWN, {
-    'root': {'loc': (0, 0, 0.0455), 'rot': (0, 0, -104)},
-    'hips': {'rot': (0, 8, 10)},
-    'spine': {'rot': (0, 0, 52)},
-    'chest': {'rot': (0, 0, 52)},
-    'neck': {'rot': (45, 0, 44)},
-    'head': {'rot': (-50, -44, -54)},
-    'arm.L': {'rot': (-10, 0, 22)}, 'arm.R': {'rot': (-8, 0, 34)},
-    'paw.L': {'rot': (-14, 0, 0)}, 'paw.R': {'rot': (-12, 0, 0)},
-    'thigh.L': {'rot': (-14, 0, 40)}, 'thigh.R': {'rot': (-8, 0, 44)},
-    'tail': {'rot': (-31, 0, 125)},
-    'tail.001': {'rot': (0, 0, 60)},
-    'ear.L': {'rot': (8, -4, 0)}, 'ear.R': {'rot': (8, 4, 0)},
-})
+SLEEP = {
+    'root': {'loc': (-0.422, 0.011, 0.1759), 'rot': (0, 90, 0)},
+    'neck': {'rot': (62, 0, 0)},
+    'head': {'rot': (-22, 0, 0)},
+    'ear.L': {'rot': (0, 40, 0)},
+    'arm.L': {'rot': (-30, 0, 0)},
+    'arm.R': {'rot': (-30, -40, 0)},
+    'paw.L': {'rot': (85, 0, 0)},
+    'paw.R': {'rot': (85, 0, 0)},
+    'fpaw.L': {'rot': (40, 0, 0)},
+    'fpaw.R': {'rot': (60, 0, 0)},
+    'thigh.L': {'rot': (-60, 10, 0)},
+    'thigh.R': {'rot': (-60, -25, 0)},
+    'shin.L': {'rot': (100, 0, 0)},
+    'shin.R': {'rot': (100, 0, 0)},
+    'hfoot.L': {'rot': (-40, 0, 0)},
+    'hfoot.R': {'rot': (-40, 0, 0)},
+    'tail': {'rot': (-140, -20, 0)},
+}
 
 BOW = {
     'hips': {'rot': (31.4, 0, 0)},
@@ -298,13 +303,20 @@ def pose_sleep(t):
 
 def pose_lie(t):
     end = pose_sleep(0)
-    groups = {'arm.L': (0.0, 0.45), 'arm.R': (0.04, 0.5), 'paw.L': (0.0, 0.45), 'paw.R': (0.04, 0.5),
-              'chest': (0.05, 0.5), 'spine': (0.1, 0.6), 'root': (0.08, 0.7), 'hips': (0.25, 0.7),
-              'thigh.L': (0.25, 0.72), 'thigh.R': (0.28, 0.75), 'shin.L': (0.25, 0.72), 'shin.R': (0.28, 0.75),
-              'neck': (0.45, 0.9), 'head': (0.5, 0.95), 'tail': (0.55, 1.0), 'ear.L': (0.5, 0.9), 'ear.R': (0.5, 0.9),
-              'eye.L': (0.75, 1.0), 'eye.R': (0.75, 1.0)}
-    p = stagger({}, end, t, groups)
-    sigh = window(t, 0.7, 0.8, 0.85, 0.98)
+    down = merge(DOWN, eyes(0))
+    groups = {'arm.L': (0.0, 0.5), 'arm.R': (0.05, 0.55), 'paw.L': (0.0, 0.5), 'paw.R': (0.05, 0.55),
+              'chest': (0.05, 0.55), 'spine': (0.1, 0.65), 'root': (0.1, 0.8), 'hips': (0.3, 0.85),
+              'thigh.L': (0.3, 0.85), 'thigh.R': (0.35, 0.9), 'shin.L': (0.3, 0.85), 'shin.R': (0.35, 0.9),
+              'hfoot.L': (0.3, 0.85), 'hfoot.R': (0.35, 0.9), 'neck': (0.4, 0.9), 'head': (0.4, 0.9), 'tail': (0.5, 1.0)}
+    if t < 0.45:
+        p = stagger({}, down, t / 0.45, groups)
+    else:
+        u = (t - 0.45) / 0.55
+        roll = smooth(0.0, 0.75, u)
+        p = lerp_pose(down, end, roll)
+        p = merge(p, eyes(smooth(0.55, 1.0, u)))
+        p['eye.L'] = p['eye.R'] = eyes(smooth(0.55, 1.0, u))['eye.L']
+    sigh = window(t, 0.8, 0.88, 0.92, 0.99)
     return merge(p, {'chest': {'rot': (-2 * sigh, 0, 0)}})
 
 
@@ -431,9 +443,24 @@ def pose_wag(t):
     }, eyes(blinks(t, [0.22, 0.64, 0.675], width=0.006)))
 
 
+GROUND = {}
+
+
+def grounded(name, fn):
+    def pose(t):
+        lift = GROUND.get(name)
+        if not lift:
+            return fn(t)
+        x = min(max(t, 0.0), 1.0) * (len(lift) - 1)
+        i = min(int(x), len(lift) - 2)
+        z = lift[i] + (lift[i + 1] - lift[i]) * (x - i)
+        return merge(fn(t), {'root': {'loc': (0, 0, z)}})
+    return pose
+
+
 ANIMS = {
     'idle': (240, pose_idle), 'walk': (32, pose_walk), 'run': (20, pose_run), 'sniff': (120, pose_sniff),
-    'sit': (180, pose_sit), 'sleep': (180, pose_sleep), 'lie': (60, pose_lie), 'wake': (96, pose_wake),
+    'sit': (180, pose_sit), 'sleep': (180, pose_sleep), 'lie': (60, grounded('lie', pose_lie)), 'wake': (96, grounded('wake', pose_wake)),
     'bark': (36, pose_bark), 'jump': (40, pose_jump), 'eat': (90, pose_eat), 'play': (48, pose_play),
     'wag': (120, pose_wag),
 }

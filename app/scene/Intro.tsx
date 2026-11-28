@@ -5,7 +5,7 @@ import { faceCenter, FACE_R } from './Focus'
 import { lights } from './Lighting'
 import { actors } from './actors'
 import { dogPos } from './nav/control'
-import { avatarSpot, FACE_FILL, focus, intro, view } from './shared'
+import { allMounted, avatarSpot, FACE_FILL, focus, intro, view } from './shared'
 import { placeAnchor, shotFor } from './views'
 import { getScene, setScene, useScene } from './store'
 
@@ -126,7 +126,7 @@ export function Intro() {
     }
 
     if (phase === 'dark' && intro.skip) {
-      if (progress >= 1) go('ready')
+      if (progress >= 1 && allMounted()) go('ready')
     } else if (phase === 'dark') {
       const fast = !simulate.current && progress >= 1 && now - t0.current < 0.35
       const target = simulate.current ? Math.min(1, (now - t0.current) / 2.6) : progress
@@ -134,7 +134,7 @@ export function Intro() {
       if (intro.shown > 0.985) waited.current += dt
       if (intro.shown > 0.985 && (intro.count >= 100 || waited.current > 3.5 || simulate.current)) {
         intro.shiver += dt
-        if (intro.shiver > (fast ? 0.12 : 0.35)) go('pop')
+        if (intro.shiver > (fast ? 0.12 : 0.35) && allMounted()) go('pop')
       }
     } else if (phase === 'pop') {
       if (since > 0.05 && getScene().anim === 'sleep') setScene({ anim: 'idle' })

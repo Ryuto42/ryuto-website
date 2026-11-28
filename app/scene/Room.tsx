@@ -3,7 +3,7 @@ import type { ThreeEvent } from '@react-three/fiber'
 import { useLayoutEffect } from 'react'
 import * as THREE from 'three'
 import { modelUrl, useModelUrl } from './loader'
-import { canControl, hoverThing, onRoomClick, placeAt } from './nav/control'
+import { canControl, firstHit, hoverThing, onRoomClick, placeAt } from './nav/control'
 import { zoneById } from './nav/zones'
 import { buildGrid } from './nav/navgrid'
 
@@ -38,7 +38,7 @@ export function Room() {
       onClick={(e: ThreeEvent<MouseEvent>) => onRoomClick(e, scene)}
       onPointerMove={(e: ThreeEvent<PointerEvent>) => {
         let inRoom = false
-        for (let o: THREE.Object3D | null = e.intersections[0]?.object ?? null; o; o = o.parent) if (o === scene) inRoom = true
+        for (let o: THREE.Object3D | null = firstHit(e)?.object ?? null; o; o = o.parent) if (o === scene) inRoom = true
         if (!inRoom) return
         const z = canControl() ? placeAt(e, scene) : null
         document.body.style.cursor = z ? 'pointer' : ''

@@ -13,7 +13,7 @@ import { Books } from './Books'
 import { LaptopScreen } from './LaptopScreen'
 import { Room } from './Room'
 import { View } from './View'
-import { focus, goBack, view } from './shared'
+import { focus, goBack, mounted, view } from './shared'
 import { GlassLayer } from './GlassLayer'
 import { governor, pacing } from './quality'
 import { dogDrive } from './actors'
@@ -115,6 +115,16 @@ function DevExpose() {
   return null
 }
 
+function Mounted({ name }: { name: keyof typeof mounted }) {
+  useEffect(() => {
+    mounted[name] = true
+    return () => {
+      mounted[name] = false
+    }
+  }, [name])
+  return null
+}
+
 export default function Stage() {
   const phase = useScene((s) => s.phase)
   const tier = useScene((s) => s.tier)
@@ -127,15 +137,18 @@ export default function Stage() {
       <Suspense fallback={null}>
         <Dog />
         <Intro />
+        <Mounted name="dog" />
       </Suspense>
       <Suspense fallback={null}>
         <Resident />
+        <Mounted name="resident" />
       </Suspense>
       {phase !== 'boot' && (
         <Suspense fallback={null}>
           <Room />
           <Books />
           <LaptopScreen />
+          <Mounted name="room" />
         </Suspense>
       )}
       <Focus />

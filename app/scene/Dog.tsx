@@ -19,6 +19,7 @@ const URL = modelUrl('dog.glb')
 const RUG = new THREE.Vector3(0.25, 0, 0.25)
 const BED_RADIUS = 0.3
 const FACE_CAMERA = Math.PI / 4
+const SLEEP_YAW = FACE_CAMERA + Math.PI / 3
 const DOG_SCALE = 1.3
 const SPEED: Partial<Record<string, number>> = { walk: 0.24, run: 0.64 }
 const TIME_SCALE: Partial<Record<string, number>> = { walk: 1.07, run: 0.95 }
@@ -62,7 +63,7 @@ export function Dog() {
 
   useLayoutEffect(() => {
     actors.dogHead = head
-    actors.dogMouth.copy(anchor.at).addScaledVector(anchor.up, -0.03 * anchor.unit).addScaledVector(anchor.forward, -0.004 * anchor.unit)
+    actors.dogMouth.copy(anchor.at).addScaledVector(anchor.up, -0.015 * anchor.unit).addScaledVector(anchor.forward, -0.012 * anchor.unit)
     return () => {
       actors.dogHead = null
     }
@@ -124,7 +125,7 @@ export function Dog() {
       current.current = null
       settled.current = 'sleep'
       group.current?.position.copy(BED)
-      group.current?.rotation.set(0, FACE_CAMERA, 0)
+      group.current?.rotation.set(0, SLEEP_YAW, 0)
     }
 
     const seq: string[] = []
@@ -259,6 +260,8 @@ export function Dog() {
       g.position.x = RUG.x + Math.sin(o.angle) * o.radius
       g.position.z = RUG.z + Math.cos(o.angle) * o.radius
       g.rotation.y = o.angle + Math.PI / 2
+    } else if ((name === 'sleep' || name === 'lie') && Math.hypot(g.position.x - BED.x, g.position.z - BED.z) < BED_RADIUS) {
+      turnTo(SLEEP_YAW, name === 'lie' ? 4 : 2)
     } else if (name !== 'sleep' && name !== 'lie') {
       const look = lookCamera.current > 0 ? camera.position : (drive.face ?? camera.position)
       turnTo(Math.atan2(look.x - g.position.x, look.z - g.position.z), lookCamera.current > 0 ? 7 : 3)
@@ -323,7 +326,7 @@ export function Dog() {
       ref={group}
       name="DogRoot"
       position={BED.toArray()}
-      rotation={[0, FACE_CAMERA, 0]}
+      rotation={[0, SLEEP_YAW, 0]}
       scale={DOG_SCALE}
       dispose={null}
       onPointerDown={onPoke}
