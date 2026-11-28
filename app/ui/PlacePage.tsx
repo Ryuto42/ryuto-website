@@ -49,8 +49,8 @@ export function PlacePage({ title, lead, bare, wide, side = 'right', backTo = '/
       {bare ? (
         <div className="h-dvh md:h-full" style={{ pointerEvents: shown ? 'auto' : 'none' }}>{children}</div>
       ) : (
-      <div className={`flex min-h-dvh items-end justify-end p-4 ${lite ? 'pt-[64px]' : wide ? 'pt-[38dvh]' : 'pt-[30dvh]'} pb-[calc(96px+env(safe-area-inset-bottom))] sm:p-8 md:h-full md:min-h-0 md:items-center md:pt-24 ${side === 'left' ? 'md:justify-start' : ''}`}>
-        <section ref={sec} data-content style={{ pointerEvents: shown ? 'auto' : 'none', viewTransitionName: morphName }} className={`glass-panel flex w-full flex-col rounded-[28px] md:max-h-[calc(100dvh-8rem)] md:overflow-hidden ${wide ? 'md:w-[min(52vw,760px)]' : 'md:w-[min(48vw,600px)]'} dark:text-mizu-50`}>
+      <div className={`flex min-h-dvh ${lite ? 'items-start' : 'items-end'} justify-end p-4 ${lite ? 'pt-[64px]' : wide ? 'pt-[38dvh]' : 'pt-[30dvh]'} pb-[calc(96px+env(safe-area-inset-bottom))] sm:p-8 md:h-full md:min-h-0 md:items-center md:pt-24 ${lite ? 'md:justify-center' : side === 'left' ? 'md:justify-start' : ''}`}>
+        <section ref={sec} data-content data-morph={morphName} style={{ pointerEvents: shown ? 'auto' : 'none', viewTransitionName: morphName }} className={`glass-panel flex w-full flex-col rounded-[28px] md:max-h-[calc(100dvh-8rem)] md:overflow-hidden ${wide ? 'md:w-[min(52vw,760px)]' : 'md:w-[min(48vw,600px)]'} dark:text-mizu-50`}>
           <div data-scroll className="p-5 sm:p-8 md:min-h-0 md:flex-1 md:overflow-y-auto md:overscroll-contain">
             <h1 className="text-2xl font-bold sm:text-3xl">{title}</h1>
             {lead && <div className="mt-1 text-sm text-mizu-700 dark:text-mizu-300">{lead}</div>}

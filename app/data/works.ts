@@ -1,4 +1,5 @@
 import data from './works.json'
+import overrides from '../../works.overrides.json'
 
 export type Work = {
   slug: string
@@ -30,7 +31,18 @@ export type Work = {
   media?: { src: string; type?: 'image' | 'video'; alt?: string }[]
 }
 
-const real = data as unknown as Work[]
+type Summary = NonNullable<Work['summary']>
+type Override = Partial<Omit<Work, 'slug' | 'repo' | 'summary'>> & { summary?: Partial<Summary>; hidden?: boolean }
+
+function applyOverride(w: Work): Work | null {
+  const o = (overrides as Record<string, Override>)[w.slug]
+  const merged: Work = o ? { ...w, ...o, summary: o.summary ? { ...(w.summary ?? { heading: null, paragraph: null, bullets: [] }), ...o.summary } : w.summary } : w
+  if (o?.hidden) return null
+  if (o?.summary?.paragraphs && !o.summary.paragraph && merged.summary) merged.summary.paragraph = o.summary.paragraphs[0] ?? null
+  return { ...merged, description: merged.description || merged.summary?.paragraph || null }
+}
+
+const real = (data as unknown as Work[]).map(applyOverride).filter((w): w is Work => !!w)
 export const workBySlug = (slug: string | undefined) => WORKS.find((w) => w.slug === slug)
 
 const createdKey = (w: Work) => w.createdAt ?? w.pushedAt ?? ''

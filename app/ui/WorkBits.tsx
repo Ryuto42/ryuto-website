@@ -1,5 +1,5 @@
 import { ExternalLink, Globe, Lock } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { inkOn, workColor, type Work } from '../data/works'
 import { useHasAlpha } from '../lib/alpha'
 
@@ -49,11 +49,35 @@ export function WorkChips({ work: w, language = true }: { work: Work; language?:
 
 const isVideoMedia = (m: { src: string; type?: string }) => m.type === 'video' || /\.(webm|mp4|mov)$/i.test(m.src)
 
+function useFadeIn<T extends HTMLImageElement | HTMLVideoElement>() {
+  const ref = useRef<T>(null)
+  const [state, setState] = useState<'html' | 'wait' | 'done'>('html')
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const ready = el instanceof HTMLImageElement ? el.complete && el.naturalWidth > 0 : el.readyState >= 2
+    setState(ready ? 'done' : 'wait')
+  }, [])
+  const done = () => setState('done')
+  const style: CSSProperties = state === 'wait' ? { opacity: 0 } : { opacity: 1, transition: 'opacity .5s ease-out' }
+  return { ref, style, done }
+}
+
+function FadeImg(props: React.ImgHTMLAttributes<HTMLImageElement>) {
+  const f = useFadeIn<HTMLImageElement>()
+  return <img {...props} ref={f.ref} onLoad={f.done} onError={f.done} style={{ ...props.style, ...f.style }} />
+}
+
+function FadeVideo(props: React.VideoHTMLAttributes<HTMLVideoElement>) {
+  const f = useFadeIn<HTMLVideoElement>()
+  return <video {...props} ref={f.ref} onLoadedData={f.done} onError={f.done} style={{ ...props.style, ...f.style }} />
+}
+
 export function WorkMedia({ media: m, alt, className = '' }: { media: { src: string; type?: string; alt?: string }; alt: string; className?: string }) {
   const video = isVideoMedia(m)
   const alpha = useHasAlpha(video ? undefined : m.src)
-  if (video) return <video src={m.src} controls muted playsInline preload="metadata" className={`rounded-2xl bg-black ${className}`} />
-  return <img src={m.src} alt={m.alt ?? alt} loading="eager" decoding="async" className={`${alpha ? '' : 'rounded-2xl'} ${className}`} />
+  if (video) return <FadeVideo src={m.src} controls muted playsInline preload="metadata" className={`rounded-2xl bg-black ${className}`} />
+  return <FadeImg src={m.src} alt={m.alt ?? alt} loading="eager" decoding="async" className={`${alpha ? '' : 'rounded-2xl'} ${className}`} />
 }
 
 export function WorkThumb({ work: w, className = '' }: { work: Work; className?: string }) {
@@ -64,9 +88,9 @@ export function WorkThumb({ work: w, className = '' }: { work: Work; className?:
     <div className={`relative overflow-hidden ${alpha ? '' : 'bg-mizu-100'} ${className}`}>
       {m ? (
         isVideo ? (
-          <video src={m.src} muted playsInline autoPlay loop preload="metadata" className="size-full object-cover" />
+          <FadeVideo src={m.src} muted playsInline autoPlay loop preload="metadata" className="size-full object-cover" />
         ) : (
-          <img src={m.src} alt={m.alt ?? ''} loading="lazy" decoding="async" className={`size-full ${alpha ? 'object-contain' : 'object-cover'}`} />
+          <FadeImg src={m.src} alt={m.alt ?? ''} loading="lazy" decoding="async" className={`size-full ${alpha ? 'object-contain' : 'object-cover'}`} />
         )
       ) : (
         <div className="grid size-full place-items-center text-2xl font-bold" style={{ color: inkOn(workColor(w)), background: `linear-gradient(135deg, ${workColor(w)}, ${workColor(w)}cc)` }}>

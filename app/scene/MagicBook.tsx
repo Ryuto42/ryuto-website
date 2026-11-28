@@ -16,16 +16,18 @@ const SLIDE_SEC = 4.2
 const CURL = 0.007
 const SPARKS = 140
 
-const freeArea = { left: 0.5, at: 0 }
+const freeArea = { left: 1, top: 0.4, at: 0 }
 
-function freeLeft(now: number) {
+function free(now: number) {
   if (now - freeArea.at > 300) {
     freeArea.at = now
-    const panel = document.querySelector('section[data-content]')
-    const left = panel ? panel.getBoundingClientRect().left / innerWidth : 0
+    const r = document.querySelector('section[data-content]')?.getBoundingClientRect()
+    const left = r ? r.left / innerWidth : 0
+    const top = r ? r.top / innerHeight : 0
     freeArea.left = left > 0.2 && left < 0.95 ? left - 0.02 : 1
+    freeArea.top = top > 0.15 && top < 0.9 ? top - 0.02 : 0.4
   }
-  return freeArea.left
+  return freeArea
 }
 
 const seg = (t: number, a: number, b: number) => {
@@ -191,17 +193,19 @@ export function MagicBook({ work, look, home, h, w, depth }: { work: Work; look:
     dir.copy(view.at === 'works' ? new THREE.Vector3(-1.63, 0.95, 0.8) : home).sub(camera.position).normalize()
     dest.copy(camera.position).addScaledVector(dir, NEAR)
     const wide = size.width >= 768
-    const free = wide ? freeLeft(performance.now()) : 1
-    if (wide) {
-      dest.project(camera)
-      dest.x = free - 1
-      dest.unproject(camera)
+    const area = free(performance.now())
+    dest.project(camera)
+    if (wide) dest.x = area.left - 1
+    else {
+      dest.x = 0
+      dest.y = 1 - area.top
     }
+    dest.unproject(camera)
     const depthAlong = NEAR * dir.dot(camera.getWorldDirection(new THREE.Vector3()))
     const visH = 2 * depthAlong * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))
     const visW = visH * (size.width / size.height)
-    const availW = (wide ? 0.88 * free : 0.86) * visW
-    const availH = (wide ? 0.66 : 0.4) * visH
+    const availW = (wide ? 0.88 * area.left : 0.9) * visW
+    const availH = (wide ? 0.66 : 0.85 * area.top) * visH
     const scale = Math.min(availW / (2 * depth), availH / h)
 
     const pull = seg(p, 0, 0.18)

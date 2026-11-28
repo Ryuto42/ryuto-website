@@ -35,6 +35,15 @@ const stripInline = (s: string) =>
     .replace(/\s+/g, ' ')
     .trim()
 
+const TOC = /^(目次|もくじ|contents|table of contents|toc)$/i
+const cleanHeading = (s: string) => s.replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, '').trim()
+const isAnchorList = (s: string) => /^\[[^\]]*\]\(#[^)]*\)\s*$/.test(s.trim())
+function isLinkRow(line: string) {
+  const links = line.match(/\[[^\]]*\]\([^)]*\)/g)?.length ?? 0
+  const seps = line.match(/\s[・|｜•·]\s/g)?.length ?? 0
+  return links >= 2 && seps >= 2
+}
+
 export function extractSummary(readme: string | null | undefined): Summary {
   const empty: Summary = { heading: null, paragraph: null, bullets: [], paragraphs: [], sections: [] }
   if (!readme) return empty
@@ -47,6 +56,7 @@ export function extractSummary(readme: string | null | undefined): Summary {
   let inFence = false
   let para: string[] = []
   let paraDone = false
+  let toc = false
 
   const flush = () => {
     if (para.length) {
@@ -71,14 +81,16 @@ export function extractSummary(readme: string | null | undefined): Summary {
     const h = /^#{1,6}\s+(.*?)\s*#*$/.exec(line)
     if (h) {
       flush()
-      const t = stripInline(h[1])
+      const t = cleanHeading(stripInline(h[1]))
+      toc = TOC.test(t)
       if (!heading) heading = t || null
-      else if (t && sections.length < 12) sections.push(t)
+      else if (t && !toc && sections.length < 12) sections.push(t)
       continue
     }
     const b = /^[-*+]\s+(?:\[[ xX]\]\s+)?(.*)$/.exec(line)
     if (b) {
       flush()
+      if (toc || isAnchorList(b[1])) continue
       const t = stripInline(b[1])
       if (t && bullets.length < 5) bullets.push(t)
       continue
@@ -92,6 +104,10 @@ export function extractSummary(readme: string | null | undefined): Summary {
       continue
     }
     if (!stripInline(line)) {
+      flush()
+      continue
+    }
+    if (isLinkRow(line)) {
       flush()
       continue
     }

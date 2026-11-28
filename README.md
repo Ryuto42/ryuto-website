@@ -1,12 +1,10 @@
-# ryuto.pages.dev
-
 <p align="center">
   <img src="docs/screenshots/home.jpg" alt="昼の部屋。本棚・ベッド・机でパソコンに向かう住人と、ご飯を食べるトイプードル" width="880">
 </p>
 
-小林 琉斗のポートフォリオサイトです。ページ全体がひとつの 3D の部屋になっていて、トイプードルを連れて歩きながら、本棚（Works）・ノート PC（About）・郵便受け（Contact）・住人（Profile）をのぞいていきます。
+ポートフォリオサイトです。ページ全体がひとつの 3D の部屋になっていて、トイプードルを連れて歩きながら、本棚（Works）・ノート PC（About）・郵便受け（Contact）・住人（Profile）をのぞいていきます。
 
-部屋の家具も、犬も、住人も、その動きもすべて Blender の Python スクリプトで作り、React Three Fiber で動かしています。見ている人の時刻に合わせて、窓の外の空や部屋の明かり、住人の過ごし方が変わります。
+部屋の家具も、犬も、住人も、その動きもすべて Blender で作り、React Three Fiber で動かしています。見ている人の時刻に合わせて、窓の外の空や部屋の明かり、住人の過ごし方が変わります。
 
 | Works | About | Profile |
 |:---:|:---:|:---:|
@@ -66,51 +64,6 @@ npm run dev
 | `?hour=21` | 時刻を指定する（昼と夜の見た目） |
 | `?lite` | 3D を使わない 2D の版で表示する |
 
-本番と同じ形で確かめるときは、次のコマンドで作って配ります。Cloudflare Pages と同じく、`public/_headers` のキャッシュ指定や末尾の `/`、404 を再現します。
-
-```bash
-npm run preview
-```
-
-## Works の更新
-
-Works は、ビルドの前に GitHub から集めています。リポジトリの説明・言語・コミット・README の最初の画像と段落を `app/data/works.json` と `public/works/` に保存し、本棚の本と作品ページにします。
-
-載せるリポジトリは、リポジトリ直下の `works.allow.txt` に 1 行に 1 つ書きます。private のリポジトリの名前を含むので、このファイルと集めたデータは Git に入れません。private のリポジトリは GitHub へのリンクを付けずに紹介します。
-
-```bash
-npm run fetch-works
-```
-
-トークンは `GITHUB_TOKEN`、なければ `gh auth token` を使います。
-
-### 毎日の自動更新
-
-GitHub には何も残さず、Cloudflare の中だけで毎日作り直します。
-
-1. Cloudflare Pages のビルドコマンドを `npm run fetch-works && npm run build`、出力先を `build/client` にします。
-2. Pages の「変数とシークレット」に、`GITHUB_TOKEN`（private も読めるトークン）、`WORKS_ALLOW`（`works.allow.txt` の中身）、`NODE_VERSION`（`24`）を暗号化して入れます。
-3. Deploy Hook を作り、その URL を `cloudflare/daily-rebuild` の Worker に秘密の値として入れて公開します。毎日 6:00（日本時間）に作り直しが始まります。
-
-```bash
-cd cloudflare/daily-rebuild
-npx wrangler secret put DEPLOY_HOOK_URL
-npx wrangler deploy
-```
-
-トークンや許可リストが空のときは、空の Works のまま公開しないよう作り直しが失敗し、前の版が残ります。
-
-## モデルの作り直し
-
-モデルは `blender/` のスクリプトから作り直せます。形や動きの数値を直してから Blender をコマンドで動かし、書き出したモデルを圧縮して `public/models/` に置きます。
-
-```bash
-blender --background blender/dog_poodle.blend --python-expr "import sys; sys.path.insert(0, 'blender'); import dog_real_fix as F; F.reshape4(); F.bake_all(); import bpy; bpy.ops.wm.save_mainfile()"
-blender --background blender/dog_poodle.blend --python-expr "import sys; sys.path.insert(0, 'blender'); import export; export.export_dog_real()"
-npx gltf-transform optimize blender/out/dog.glb public/models/dog.glb --compress meshopt --texture-compress webp --texture-size 1024 --simplify false --palette false --join false --instance false
-```
-
-モデルの URL には中身から作った版番号が付くので、置き換えると次の訪問から新しいモデルが読み込まれます。
 
 ## フォルダ
 
