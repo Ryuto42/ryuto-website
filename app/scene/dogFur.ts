@@ -418,3 +418,22 @@ export function addFurShells(scene: THREE.Object3D, opts: FurOptions = {}) {
     body.parent.add(shell)
   }
 }
+
+export function furAlphaForTransparent(root: THREE.Object3D) {
+  const saved: [THREE.Material, THREE.BlendingEquation | null, THREE.BlendingSrcFactor | null, THREE.BlendingDstFactor | null][] = []
+  root.traverse((o) => {
+    if (!(o as THREE.Mesh).isMesh || !o.name.startsWith('DogFurShell')) return
+    const m = (o as THREE.Mesh).material as THREE.Material
+    saved.push([m, m.blendEquationAlpha, m.blendSrcAlpha, m.blendDstAlpha])
+    m.blendEquationAlpha = THREE.MaxEquation
+    m.blendSrcAlpha = THREE.OneFactor
+    m.blendDstAlpha = THREE.OneFactor
+  })
+  return () => {
+    for (const [m, eq, src, dst] of saved) {
+      m.blendEquationAlpha = eq
+      m.blendSrcAlpha = src
+      m.blendDstAlpha = dst
+    }
+  }
+}

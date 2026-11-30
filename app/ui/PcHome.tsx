@@ -57,7 +57,7 @@ export function PcHome({ apps, now, onClose }: { apps: App[]; now: Date | null; 
   return (
     <section
       aria-label="ホーム"
-      className="absolute inset-x-3 top-[64px] bottom-[calc(92px+var(--bar-gap))] z-10 sm:bottom-[96px] flex flex-col overflow-hidden rounded-[12px] border border-black/10 bg-[#eef1f8] text-[#26365e] shadow-[0_22px_60px_rgba(0,0,0,0.3)] sm:inset-x-[14%] sm:top-24"
+      className="absolute inset-x-3 top-[100px] bottom-[calc(92px+var(--bar-gap))] z-10 sm:bottom-[96px] flex flex-col overflow-hidden rounded-[12px] border border-black/10 bg-[#eef1f8] text-[#26365e] shadow-[0_22px_60px_rgba(0,0,0,0.3)] sm:inset-x-[14%] sm:top-24"
       style={{ animation: 'window-in .26s var(--ease-spring) both' }}
     >
       <div className="flex h-9 shrink-0 items-center gap-2 border-b border-black/5 bg-[#f6f7fb] px-3">

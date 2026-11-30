@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { skills } from '../data/skills'
 import { site, withGrade } from '../data/site.config'
@@ -98,6 +98,8 @@ export default function Profile() {
   ].filter(Boolean) as { id: string; title: string; body: React.ReactNode }[]
 
   return (
+    <>
+    <TopFade />
     <main
       className="relative z-40 min-h-dvh text-mizu-900 transition-opacity duration-500 sm:absolute sm:inset-x-0 sm:top-0 sm:h-dvh dark:text-mizu-50"
       style={{ opacity: shown ? 1 : 0, pointerEvents: shown ? 'auto' : 'none' }}
@@ -131,5 +133,17 @@ export default function Profile() {
       </div>
       </div>
     </main>
+    </>
   )
+}
+
+function TopFade() {
+  const [on, setOn] = useState(false)
+  useEffect(() => {
+    const check = () => setOn(window.scrollY > 140)
+    check()
+    addEventListener('scroll', check, { passive: true })
+    return () => removeEventListener('scroll', check)
+  }, [])
+  return <div aria-hidden className="pointer-events-none fixed inset-x-0 -top-20 z-[55] h-[140px] bg-gradient-to-b from-[#eef8fd] from-75% to-transparent transition-opacity duration-300 sm:hidden dark:from-mizu-950" style={{ opacity: on ? 1 : 0 }} />
 }

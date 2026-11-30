@@ -137,7 +137,16 @@ export function MagicBook({ work, look, home, h, w, depth }: { work: Work; look:
     const col = new Float32Array(SPARKS * 3)
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3))
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3))
-    const mat = new THREE.PointsMaterial({ size: 0.022, vertexColors: true, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, sizeAttenuation: true })
+    const dot = document.createElement('canvas')
+    dot.width = dot.height = 32
+    const g2 = dot.getContext('2d')!
+    const grad = g2.createRadialGradient(16, 16, 0, 16, 16, 16)
+    grad.addColorStop(0, 'rgba(255,255,255,1)')
+    grad.addColorStop(0.35, 'rgba(255,255,255,0.8)')
+    grad.addColorStop(1, 'rgba(255,255,255,0)')
+    g2.fillStyle = grad
+    g2.fillRect(0, 0, 32, 32)
+    const mat = new THREE.PointsMaterial({ map: new THREE.CanvasTexture(dot), size: 0.03, vertexColors: true, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, sizeAttenuation: true })
     const life = new Float32Array(SPARKS)
     const vel = new Float32Array(SPARKS * 3)
     const base = Array.from({ length: SPARKS }, (_, i) => new THREE.Color(['#bfe6f7', '#ffffff', '#ffe6a8', '#92d3f1'][i % 4]))
@@ -159,6 +168,7 @@ export function MagicBook({ work, look, home, h, w, depth }: { work: Work; look:
       geos.right.dispose()
       Object.values(mats).forEach((m) => m.dispose())
       spark.geo.dispose()
+      spark.mat.map?.dispose()
       spark.mat.dispose()
     },
     [figures, sheet, geos, mats, spark],

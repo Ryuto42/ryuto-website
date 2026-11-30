@@ -1,7 +1,0 @@
-.room-obj { cursor: pointer; outline: none; transition: transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1); }
-.room-obj:hover, .room-obj:focus-visible { transform: translateY(-6px); }
-.room-lbl { pointer-events: none; animation: room-pop 0.18s ease-out both; }
-@keyframes room-pop { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) {
-  .room-obj, .room-lbl { transition: none; animation: none; }
-}

@@ -4,7 +4,7 @@ import { Dog } from './dog/Dog'
 import { Links, Meta, Outlet, Scripts, ScrollRestoration, useLocation, useMatches, useNavigate } from 'react-router'
 import fontsHref from './fonts.css?url'
 import './styles.css'
-import { cleanPath, focus, intro, isPageSwap, motion, nav, placeOf, view } from './scene/shared'
+import { cleanPath, focus, intro, isPageSwap, motion, nav, placeOf, popReplay, replayHistory, view } from './scene/shared'
 import { getScene, nowHour, setScene, useScene } from './scene/store'
 import { loadSettings, onSettings, THEME_COLOR, themeBootScript } from './lib/settings'
 import { skyAt } from './lib/sky'
@@ -55,7 +55,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
 export default function Root() {
   const [mounted, setMounted] = useState(false)
-  const pathname = cleanPath(useLocation().pathname)
+  const loc = useLocation()
+  const pathname = cleanPath(loc.pathname)
   const leaf = useMatches().at(-1)?.id
   const standalone = leaf === 'routes/not-found' || leaf === 'routes/card'
   const navigate = useNavigate()
@@ -116,28 +117,27 @@ export default function Root() {
   }, [])
 
   useEffect(() => {
-    nav.go = (to, opts) => navigate(to, opts)
+    nav.go = (to, opts) => navigate(to, popReplay.active ? { ...opts, replace: true } : opts)
   }, [navigate])
 
-  const uaSwipe = useRef(0)
+  const shown = useRef('')
+  shown.current = loc.pathname + loc.search
   useEffect(() => {
-    let edgeAt = -1e9
-    const onTouch = (e: TouchEvent) => {
-      const x = e.touches[0]?.clientX ?? 0
-      if (x < 28 || x > innerWidth - 28) edgeAt = performance.now()
-    }
     const onPop = (e: PopStateEvent) => {
-      const ua = (e as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition
-      if (!ua && performance.now() - edgeAt >= 1500) return
-      uaSwipe.current = performance.now()
-      if (!getScene().lite) snapTo(cleanPath(location.pathname))
+      const to = location.pathname + location.search
+      const from = shown.current
+      if (to === from) return
+      e.stopImmediatePropagation()
+      popReplay.active = true
+      popReplay.from = from
+      try {
+        replayHistory(from, to)
+      } finally {
+        popReplay.active = false
+      }
     }
-    addEventListener('touchstart', onTouch, { passive: true })
-    addEventListener('popstate', onPop)
-    return () => {
-      removeEventListener('touchstart', onTouch)
-      removeEventListener('popstate', onPop)
-    }
+    addEventListener('popstate', onPop, true)
+    return () => removeEventListener('popstate', onPop, true)
   }, [])
 
   useEffect(() => {
@@ -177,9 +177,7 @@ export default function Root() {
   useEffect(() => {
     focus.want = pathname === '/profile' ? 'profile' : null
     view.want = placeOf(pathname)
-    const swiped = performance.now() - uaSwipe.current < 1000
-    uaSwipe.current = 0
-    if ((swiped || isPageSwap(prevPath.current, pathname)) && !getScene().lite) snapTo(pathname)
+    if (isPageSwap(prevPath.current, pathname) && !getScene().lite) snapTo(pathname)
     prevPath.current = pathname
     if (getScene().lite) {
       view.at = view.want

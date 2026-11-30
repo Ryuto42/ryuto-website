@@ -9,6 +9,6 @@ export default [
   route('about/models', 'routes/about.tsx', { id: 'about-models' }),
   route('contact', 'routes/contact.tsx'),
   route('card', 'routes/card.tsx'),
-  ...(process.env.NODE_ENV !== 'production' ? [route('lab', 'routes/lab.tsx'), route('lab/dog', 'routes/lab-dog.tsx'), route('lab/pages', 'routes/lab-pages.tsx')] : []),
+  ...(process.env.NODE_ENV !== 'production' ? [route('lab/dog', 'routes/lab-dog.tsx'), route('lab/pages', 'routes/lab-pages.tsx')] : []),
   route('*', 'routes/not-found.tsx'),
 ] satisfies RouteConfig

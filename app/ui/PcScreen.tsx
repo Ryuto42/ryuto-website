@@ -214,7 +214,7 @@ function PcDesktop({ onAbout }: { onAbout: boolean }) {
           <section
             key={current.id}
             aria-label={current.label}
-            className="absolute inset-x-4 top-[64px] bottom-[calc(92px+var(--bar-gap))] sm:bottom-[104px] z-20 flex flex-col overflow-hidden rounded-[10px] border border-black/10 bg-white text-[#1d1f23] shadow-[0_22px_60px_rgba(0,0,0,0.35)] sm:inset-x-[18%] sm:top-28 dark:bg-[#26282c] dark:text-[#f2f2f2]"
+            className="absolute inset-x-4 top-[100px] bottom-[calc(92px+var(--bar-gap))] sm:bottom-[104px] z-20 flex flex-col overflow-hidden rounded-[10px] border border-black/10 bg-white text-[#1d1f23] shadow-[0_22px_60px_rgba(0,0,0,0.35)] sm:inset-x-[18%] sm:top-28 dark:bg-[#26282c] dark:text-[#f2f2f2]"
             style={{ animation: 'window-in .26s var(--ease-spring) both' }}
           >
             <div className="flex h-9 shrink-0 items-center gap-2 border-b border-black/5 bg-[#f3f3f3] px-3 dark:border-white/10 dark:bg-[#2f3135]">

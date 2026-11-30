@@ -6,7 +6,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import { useSearchParams } from 'react-router'
 import * as THREE from 'three'
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js'
-import { addFurShells } from '../scene/dogFur'
+import { addFurShells, furAlphaForTransparent } from '../scene/dogFur'
 import { useHydrated } from '../lib/hooks'
 import { THINGS } from '../scene/nav/zones'
 
@@ -58,6 +58,8 @@ function Model({ id, part, anim, wire, onStats, onAnims }: { id: ModelId; part: 
     return c
   }, [scene, id, part])
   const { actions, names } = useAnimations(id === 'room' ? [] : animations, group)
+
+  useEffect(() => (id === 'dog' ? furAlphaForTransparent(obj) : undefined), [obj, id])
 
   useEffect(() => {
     onStats(measure(obj))
@@ -133,7 +135,7 @@ export default function ModelViewer() {
   return (
     <div className="flex h-full min-h-[420px] flex-col lg:flex-row">
       <div className="relative min-h-[260px] flex-1 bg-gradient-to-b from-mizu-50 to-mizu-100 dark:from-mizu-900 dark:to-mizu-950">
-        <Canvas camera={{ fov: 35, position: [1.2, 0.9, 1.6], near: 0.01, far: 50 }} dpr={[1, 1.75]} gl={{ antialias: true, toneMapping: THREE.NeutralToneMapping }} style={{ opacity: shown === id + part ? 1 : 0, transition: 'opacity .5s ease-out' }}>
+        <Canvas camera={{ fov: 35, position: [1.2, 0.9, 1.6], near: 0.01, far: 50 }} dpr={[1, 1.75]} gl={{ alpha: true, premultipliedAlpha: false, antialias: true, toneMapping: THREE.NeutralToneMapping }} style={{ opacity: shown === id + part ? 1 : 0, transition: 'opacity .5s ease-out' }}>
           <hemisphereLight args={['#ffffff', '#c9b79f', 1.6]} />
           <directionalLight position={[2, 3, 2]} intensity={1.6} />
           <directionalLight position={[-2, 1.5, -1]} intensity={0.5} color="#bfe6f7" />

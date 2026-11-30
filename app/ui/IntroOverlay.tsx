@@ -10,6 +10,12 @@ export function IntroOverlay() {
   const { pathname } = useLocation()
   const dark = phase === 'boot' && !lite && !placeOf(pathname) && cleanPath(pathname) !== '/profile'
   const [pop, setPop] = useState<{ x: number; y: number; key: number } | null>(null)
+  const [veil, setVeil] = useState(true)
+  useEffect(() => {
+    if (dark) return setVeil(true)
+    const t = window.setTimeout(() => setVeil(false), 1100)
+    return () => window.clearTimeout(t)
+  }, [dark])
 
   useEffect(() => {
     if (phase !== 'pop') return
@@ -20,11 +26,11 @@ export function IntroOverlay() {
 
   return (
     <>
-      <div
+      {veil && <div
         aria-hidden
-        className="pointer-events-none fixed inset-0 z-0 bg-night transition-opacity duration-1000"
+        className="pointer-events-none absolute inset-x-0 top-0 z-0 h-lvh bg-night transition-opacity duration-1000"
         style={{ opacity: dark ? 1 : 0, visibility: dark ? 'visible' : 'hidden', transition: 'opacity 1s ease-out, visibility 1s' }}
-      />
+      />}
       {pop && (
         <div className="pointer-events-none fixed inset-0 z-40">
           <Pop key={pop.key} x={pop.x} y={pop.y} w={70} />

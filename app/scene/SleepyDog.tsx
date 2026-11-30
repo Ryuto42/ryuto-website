@@ -2,7 +2,7 @@ import { ContactShadows, useAnimations, useGLTF } from '@react-three/drei'
 import { Canvas, createPortal, useFrame, useThree } from '@react-three/fiber'
 import { Suspense, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
-import { addFurShells } from './dogFur'
+import { addFurShells, furAlphaForTransparent } from './dogFur'
 import { noseAnchor, smoothClips } from './dogModel'
 import { modelUrl } from './loader'
 import { NoseBubble, type NoseBubbleHandle } from './NoseBubble'
@@ -27,26 +27,15 @@ function SleepingDog({ onReady, onFloor }: { onReady: () => void; onFloor: (y: n
   const camera = useThree((st) => st.camera) as THREE.PerspectiveCamera
 
   useEffect(() => {
-    const saved: [THREE.Material, THREE.BlendingEquation | null, THREE.BlendingSrcFactor | null, THREE.BlendingDstFactor | null][] = []
     scene.traverse((o) => {
-      if (!(o as THREE.Mesh).isMesh) return
-      o.frustumCulled = false
-      if (!o.name.startsWith('DogFurShell')) return
-      const m = (o as THREE.Mesh).material as THREE.Material
-      saved.push([m, m.blendEquationAlpha, m.blendSrcAlpha, m.blendDstAlpha])
-      m.blendEquationAlpha = THREE.MaxEquation
-      m.blendSrcAlpha = THREE.OneFactor
-      m.blendDstAlpha = THREE.OneFactor
+      if ((o as THREE.Mesh).isMesh) o.frustumCulled = false
     })
+    const restore = furAlphaForTransparent(scene)
     const sleep = actions.sleep
     sleep?.reset().play()
     return () => {
       sleep?.stop()
-      for (const [m, eq, src, dst] of saved) {
-        m.blendEquationAlpha = eq
-        m.blendSrcAlpha = src
-        m.blendDstAlpha = dst
-      }
+      restore()
     }
   }, [scene, actions])
 

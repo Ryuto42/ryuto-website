@@ -61,6 +61,9 @@ export const worksSel = { slug: null as string | null, hover: null as string | n
 
 export const motion = { reduced: false }
 
+export const popReplay = { active: false, from: '' }
+const currentPath = () => (popReplay.active ? new URL(popReplay.from, location.origin).pathname : location.pathname)
+
 export const pcQuad = { pts: new Float32Array(8), ok: false, onUpdate: null as (() => void) | null }
 
 export const backTarget = (pathname: string, search = '') => {
@@ -116,7 +119,7 @@ function navWithTransition(to: string, cls: string, keepScroll = false) {
 }
 
 export function morphTo(to: string) {
-  const from = location.pathname
+  const from = currentPath()
   const pair = (isWorks(from) && isWorkDetail(to)) || (isWorkDetail(from) && isWorks(to))
   const keep = isWorks(to)
   if (pair && isWebKit()) return fadePanelTo(to, keep)
@@ -155,7 +158,7 @@ function fadePanelTo(to: string, keep: boolean) {
 }
 
 export function pageTo(to: string) {
-  const from = cleanPath(location.pathname)
+  const from = cleanPath(currentPath())
   const target = cleanPath(to)
   if (from === '/' || target === '/' || from === target || !('startViewTransition' in document)) return nav.go(to)
   navWithTransition(to, 'vt-page')
@@ -172,3 +175,26 @@ export const isContent = (t: EventTarget | null) => !!(t as HTMLElement | null)?
 
 export const mounted = { dog: false, resident: false, room: false }
 export const allMounted = () => mounted.dog && mounted.resident && mounted.room
+
+
+const isWorksPair = (a: string, b: string) => (isWorks(a) && isWorkDetail(b)) || (isWorkDetail(a) && isWorks(b))
+
+export function replayHistory(from: string, to: string) {
+  const f = cleanPath(new URL(from, location.origin).pathname)
+  const t = cleanPath(new URL(to, location.origin).pathname)
+  if (f === t) {
+    if (f === '/about') pcApp.pushed = false
+    return nav.go(to, { preventScrollReset: true })
+  }
+  if (isWorks(f) && isWorkDetail(t)) {
+    const slug = t.split('/')[2]
+    for (const el of document.querySelectorAll<HTMLElement>('[data-work-card]')) el.style.viewTransitionName = ''
+    const card = document.querySelector<HTMLElement>(`[data-work-card="${slug}"]`)
+    if (card && !isWebKit()) card.style.viewTransitionName = `work-${slug}`
+    const scroller = card?.closest<HTMLElement>('[data-scroll]')
+    worksScroll.top = scroller && scroller.scrollHeight > scroller.clientHeight + 1 ? scroller.scrollTop : (document.scrollingElement?.scrollTop ?? 0)
+  }
+  if (t === '/' || isWorksPair(f, t)) return morphTo(to)
+  if (f === '/') return nav.go(to)
+  pageTo(to)
+}
