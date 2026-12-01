@@ -95,11 +95,20 @@ const isWorks = (p: string) => cleanPath(p) === '/works'
 
 export const isWebKit = () => typeof navigator !== 'undefined' && /AppleWebKit/.test(navigator.userAgent) && !/(Chrome|Chromium|Edg)\//.test(navigator.userAgent)
 
-function navWithTransition(to: string, cls: string, keepScroll = false) {
+function fadeMorphGlass(name: string, toDetail: boolean) {
+  const keys = toDetail
+    ? [{ offset: 0, '--glass': 0, easing: 'ease' }, { offset: 0.25, '--glass': 1 }, { offset: 1, '--glass': 1 }]
+    : [{ offset: 0, '--glass': 1 }, { offset: 0.1, '--glass': 1, easing: 'ease' }, { offset: 0.65, '--glass': 0 }, { offset: 1, '--glass': 0 }]
+  try {
+    document.documentElement.animate(keys, { duration: 550, fill: 'both', pseudoElement: `::view-transition-group(${name})` })
+  } catch {}
+}
+
+function navWithTransition(to: string, cls: string, keepScroll = false, onReady?: () => void) {
   const root = document.documentElement
   const classes = cls.split(' ')
   root.classList.add(...classes)
-  const doc = document as Document & { startViewTransition: (cb: () => unknown) => { finished: Promise<void> } }
+  const doc = document as Document & { startViewTransition: (cb: () => unknown) => { finished: Promise<void>; ready: Promise<void> } }
   const original = doc.startViewTransition.bind(doc)
   let done = false
   const finish = () => {
@@ -112,6 +121,7 @@ function navWithTransition(to: string, cls: string, keepScroll = false) {
     doc.startViewTransition = original
     const t = original(cb)
     t.finished.finally(finish)
+    if (onReady) t.ready.then(onReady, () => {})
     return t
   }
   window.setTimeout(finish, 3000)
@@ -132,7 +142,8 @@ export function morphTo(to: string) {
   worksScroll.slug = slug
   vtGlass.names = [`work-${slug}`, 'works-list']
   vtGlass.toDetail = isWorkDetail(to)
-  navWithTransition(to, vtGlass.toDetail ? 'vt-morph' : 'vt-morph vt-back', keep)
+  const toDetail = vtGlass.toDetail
+  navWithTransition(to, toDetail ? 'vt-morph' : 'vt-morph vt-back', keep, () => fadeMorphGlass(`work-${slug}`, toDetail))
 }
 
 export const panelEnter = { pending: false }
@@ -147,8 +158,12 @@ function fadePanelTo(to: string, keep: boolean) {
     Object.assign(frame.style, { position: 'fixed', left: `${r.left}px`, top: `${top}px`, width: `${r.width}px`, height: `${Math.max(0, bottom - top)}px`, overflow: 'hidden', zIndex: '41', pointerEvents: 'none', borderRadius: r.top >= 0 && r.bottom <= innerHeight ? '28px' : '' })
     const ghost = panel.cloneNode(true) as HTMLElement
     ghost.removeAttribute('data-content')
-    const dark = document.documentElement.classList.contains('dark')
-    Object.assign(ghost.style, { position: 'absolute', left: '0', top: `${r.top - top}px`, width: `${r.width}px`, height: `${r.height}px`, margin: '0', viewTransitionName: 'none', backdropFilter: 'none', webkitBackdropFilter: 'none', background: dark ? 'rgb(24 34 44 / 0.9)' : 'rgb(255 255 255 / 0.88)' })
+    const cls = document.documentElement.classList
+    const dark = cls.contains('dark')
+    const low = cls.contains('lg-low')
+    const blur = low ? 'none' : 'blur(10px) saturate(1.5)'
+    const tint = low ? (dark ? 'rgb(23 33 44 / 0.92)' : 'rgb(255 255 255 / 0.88)') : dark ? 'rgb(24 34 44 / 0.76)' : 'rgb(255 255 255 / 0.72)'
+    Object.assign(ghost.style, { position: 'absolute', left: '0', top: `${r.top - top}px`, width: `${r.width}px`, height: `${r.height}px`, margin: '0', viewTransitionName: 'none', backdropFilter: blur, webkitBackdropFilter: blur, background: tint })
     frame.appendChild(ghost)
     document.body.appendChild(frame)
     frame.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-out', fill: 'forwards' }).finished.finally(() => frame.remove())

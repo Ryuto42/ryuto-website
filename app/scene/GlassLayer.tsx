@@ -259,8 +259,7 @@ export function GlassLayer() {
         const h = parseFloat(g.height)
         if (!(w > 2 && h > 2)) continue
         const m = new DOMMatrixReadOnly(g.transform && g.transform !== 'none' ? g.transform : undefined)
-        let a = 1
-        if (name === 'works-list') a = parseFloat(getComputedStyle(root, `::view-transition-${vtGlass.toDetail ? 'old' : 'new'}(${name})`).opacity) || 0
+        const a = name === 'works-list' ? parseFloat(getComputedStyle(root, `::view-transition-${vtGlass.toDetail ? 'old' : 'new'}(${name})`).opacity) || 0 : parseFloat(g.getPropertyValue('--glass')) || 0
         if (a < 0.01) continue
         drawnByVt.add(name)
         put(m.e, m.f, w, h, w < 520 ? 16 : 28, a, true)

@@ -31,6 +31,11 @@
   inherits: false;
   initial-value: 0px;
 }
+@property --glass {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
 
 :root {
   view-transition-name: none;
@@ -500,13 +505,6 @@ body {
   animation-timing-function: ease;
 }
 
-.vt-morph:not(.lg-webgl) .glass-panel {
-  background: rgb(240 248 253 / 0.94) !important;
-}
-.dark.vt-morph:not(.lg-webgl) .glass-panel {
-  background: rgb(23 33 44 / 0.94) !important;
-}
-
 ::view-transition-old(works-list) {
   animation-name: vt-fast-out;
 }
@@ -600,13 +598,25 @@ body {
 section[data-morph^="work-"] {
   view-transition-class: work-card;
 }
-.vt-morph [data-work-card],
-.vt-morph section[data-morph^="work-"] {
-  background: rgb(240 248 253 / 0.94) !important;
+:root.vt-morph:not(.lg-webgl, .lg-low) section[data-morph^="work-"] {
+  background: transparent !important;
 }
-.dark.vt-morph [data-work-card],
-.dark.vt-morph section[data-morph^="work-"] {
-  background: rgb(23 33 44 / 0.94) !important;
+:root.vt-morph:not(.lg-webgl, .lg-low)::view-transition-group(.work-card) {
+  border-radius: 20px;
+  background: rgb(255 255 255 / calc(0.72 * var(--glass)));
+  -webkit-backdrop-filter: blur(calc(10px * var(--glass))) saturate(calc(1 + 0.5 * var(--glass)));
+  backdrop-filter: blur(calc(10px * var(--glass))) saturate(calc(1 + 0.5 * var(--glass)));
+}
+:root.dark.vt-morph:not(.lg-webgl, .lg-low)::view-transition-group(.work-card) {
+  background: rgb(24 34 44 / calc(0.76 * var(--glass)));
+}
+:root.vt-morph:not(.lg-webgl, .lg-low)::view-transition-image-pair(works-list) {
+  isolation: auto;
+}
+:root.vt-morph:not(.lg-webgl, .lg-low)::view-transition-old(works-list),
+:root.vt-morph:not(.lg-webgl, .lg-low)::view-transition-new(works-list) {
+  -webkit-backdrop-filter: blur(10px) saturate(1.5);
+  backdrop-filter: blur(10px) saturate(1.5);
 }
 :root.vt-morph::view-transition-old(.work-card),
 :root.vt-morph::view-transition-new(.work-card) {
