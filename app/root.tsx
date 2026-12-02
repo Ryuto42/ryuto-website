@@ -13,6 +13,7 @@ import { initialQuality } from './scene/quality'
 import { IntroOverlay } from './ui/IntroOverlay'
 import { Guide } from './ui/Guide'
 import { IrisOverlay } from './ui/IrisOverlay'
+import { LiquidGlass } from './ui/LiquidGlass'
 import { LoadCounter } from './ui/LoadCounter'
 import { PcScreen } from './ui/PcScreen'
 import { SiteNav } from './ui/SiteNav'
@@ -210,6 +211,7 @@ export default function Root() {
       <PcScreen />
       <SiteNav />
       <Guide />
+      {mounted && <LiquidGlass />}
       <LoadCounter />
       <ZoneHint />
       <HoverHint />

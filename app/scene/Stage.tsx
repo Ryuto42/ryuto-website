@@ -15,6 +15,7 @@ import { Room } from './Room'
 import { View } from './View'
 import { focus, goBack, mounted, view } from './shared'
 import { GlassLayer } from './GlassLayer'
+import { isChromium } from '../lib/liquidGlass'
 import { governor, pacing } from './quality'
 import { dogDrive } from './actors'
 import { getScene } from './store'
@@ -125,9 +126,10 @@ function Mounted({ name }: { name: keyof typeof mounted }) {
   return null
 }
 
+const useNativeGlass = isChromium()
+
 export default function Stage() {
   const phase = useScene((s) => s.phase)
-  const tier = useScene((s) => s.tier)
   const dpr = useScene((s) => s.dpr)
   return (
     <Canvas frameloop="never" shadows="percentage" dpr={[1, dpr]} camera={{ fov: BASE_FOV, near: 0.05, far: 40 }} gl={{ antialias: true, toneMapping: THREE.NeutralToneMapping }} onPointerMissed={() => (view.want || focus.want) && goBack()}
@@ -158,7 +160,7 @@ export default function Stage() {
       <FitFov />
       <FpsProbe />
       <Pacer />
-      {tier === 'high' ? <GlassLayer /> : <Present />}
+      {useNativeGlass ? <Present /> : <GlassLayer />}
       <DevExpose />
       {import.meta.env.DEV && new URLSearchParams(location.search).has('nav') && <NavDebug />}
     </Canvas>

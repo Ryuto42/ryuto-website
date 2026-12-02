@@ -359,23 +359,17 @@ body {
 }
 
 @layer components {
-  .glass,
   .glass-panel {
     position: relative;
     isolation: isolate;
     --rim-shine: 0.3;
-    background: rgb(255 255 255 / 0.72);
+    background: rgb(255 255 255 / 0.64);
     box-shadow:
       inset 0 0 0 0.5px rgb(0 0 0 / 0.08),
       0 1px 3px rgb(0 0 0 / 0.06);
-    -webkit-backdrop-filter: blur(6px) saturate(1.5);
-    backdrop-filter: blur(6px) saturate(1.5);
-  }
-  .glass-panel {
     -webkit-backdrop-filter: blur(10px) saturate(1.5);
     backdrop-filter: blur(10px) saturate(1.5);
   }
-  .glass::before,
   .glass-panel::before {
     content: "";
     position: absolute;
@@ -389,37 +383,58 @@ body {
     -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
     mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   }
-  .dark .glass,
   .dark .glass-panel {
     --rim-shine: 0.13;
-    background: rgb(24 34 44 / 0.76);
+    background: rgb(24 34 44 / 0.7);
     box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.08);
   }
-
-  .lg-webgl .glass,
-  .lg-webgl .glass-panel {
-    background: transparent;
-    box-shadow: 0 1px 3px rgb(0 0 0 / 0.06);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-  .dark.lg-webgl .glass,
-  .dark.lg-webgl .glass-panel {
-    box-shadow: none;
-  }
-  .lg-webgl .glass::before,
-  .lg-webgl .glass-panel::before {
-    display: none;
-  }
-  .lg-low .glass,
   .lg-low .glass-panel {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-    background: rgb(255 255 255 / 0.88);
+    background: rgb(255 255 255 / 0.84);
   }
-  .dark.lg-low .glass,
   .dark.lg-low .glass-panel {
-    background: rgb(23 33 44 / 0.92);
+    background: rgb(23 33 44 / 0.88);
+  }
+
+  .glass {
+    --lg-finish: saturate(1.5);
+    position: relative;
+    background-color: rgb(255 255 255 / 0.6);
+    background-image: var(--lg-rim-l, none);
+    background-size: 100% 100%;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.06);
+    -webkit-backdrop-filter: blur(3px) var(--lg-filter,) var(--lg-finish);
+    backdrop-filter: blur(3px) var(--lg-filter,) var(--lg-finish);
+  }
+  .dark .glass {
+    background-color: rgb(40 40 40 / 0.62);
+    background-image: var(--lg-rim-d, none);
+    box-shadow: none;
+  }
+  .glass[data-glass="bar"] {
+    --lg-finish: saturate(1.95);
+    background-color: rgb(252 252 252 / 0.5);
+    box-shadow:
+      inset 0 4px 10px rgb(0 0 0 / 0.018),
+      0 0 0 0.5px rgb(0 0 0 / 0.06),
+      1.5px 0 0 -0.5px rgb(0 0 0 / 0.07),
+      -1.5px 0 0 -0.5px rgb(0 0 0 / 0.07),
+      0 1px 3px rgb(0 0 0 / 0.06);
+  }
+  .dark .glass[data-glass="bar"] {
+    --lg-finish: saturate(1.7);
+    background-color: rgb(40 40 40 / 0.55);
+    box-shadow:
+      0 0 0 0.5px rgb(0 0 0 / 0.2),
+      1.5px 0 0 -0.5px rgb(0 0 0 / 0.2),
+      -1.5px 0 0 -0.5px rgb(0 0 0 / 0.2);
+  }
+  .glass-selection {
+    background-color: rgb(0 0 0 / 0.1);
+  }
+  .dark .glass-selection {
+    background-color: rgb(255 255 255 / 0.145);
   }
 
   .fade-hover {
@@ -496,7 +511,8 @@ body {
 .vt-page:root {
   view-transition-name: root;
 }
-.vt-page .glass-panel {
+.vt-page .glass-panel,
+.vt-page [data-work-card] {
   view-transition-name: none !important;
 }
 ::view-transition-old(root),
@@ -568,53 +584,27 @@ body {
   }
 }
 
-::view-transition-group(site-nav),
-::view-transition-group(site-nav-bar),
-::view-transition-group(site-info),
-::view-transition-group(site-back) {
-  animation: none !important;
-}
-::view-transition-old(site-nav),
-::view-transition-old(site-nav-bar),
-::view-transition-old(site-info),
-::view-transition-old(site-back) {
-  display: none !important;
-}
-::view-transition-new(site-nav),
-::view-transition-new(site-nav-bar),
-::view-transition-new(site-info),
-::view-transition-new(site-back) {
-  animation: none !important;
-}
-::view-transition-image-pair(site-nav),
-::view-transition-image-pair(site-nav-bar),
-::view-transition-image-pair(site-info),
-::view-transition-image-pair(site-back) {
-  overflow: visible;
-  border-radius: 0;
-}
-
 [data-work-card],
 section[data-morph^="work-"] {
   view-transition-class: work-card;
 }
-:root.vt-morph:not(.lg-webgl, .lg-low) section[data-morph^="work-"] {
+:root.vt-morph:not(.lg-low) section[data-morph^="work-"] {
   background: transparent !important;
 }
-:root.vt-morph:not(.lg-webgl, .lg-low)::view-transition-group(.work-card) {
+:root.vt-morph:not(.lg-low)::view-transition-group(.work-card) {
   border-radius: 20px;
-  background: rgb(255 255 255 / calc(0.72 * var(--glass)));
+  background: rgb(255 255 255 / calc(0.64 * var(--glass)));
   -webkit-backdrop-filter: blur(calc(10px * var(--glass))) saturate(calc(1 + 0.5 * var(--glass)));
   backdrop-filter: blur(calc(10px * var(--glass))) saturate(calc(1 + 0.5 * var(--glass)));
 }
-:root.dark.vt-morph:not(.lg-webgl, .lg-low)::view-transition-group(.work-card) {
-  background: rgb(24 34 44 / calc(0.76 * var(--glass)));
+:root.dark.vt-morph:not(.lg-low)::view-transition-group(.work-card) {
+  background: rgb(24 34 44 / calc(0.7 * var(--glass)));
 }
-:root.vt-morph:not(.lg-webgl, .lg-low)::view-transition-image-pair(works-list) {
+:root.vt-morph:not(.lg-low)::view-transition-image-pair(works-list) {
   isolation: auto;
 }
-:root.vt-morph:not(.lg-webgl, .lg-low)::view-transition-old(works-list),
-:root.vt-morph:not(.lg-webgl, .lg-low)::view-transition-new(works-list) {
+:root.vt-morph:not(.lg-low)::view-transition-old(works-list),
+:root.vt-morph:not(.lg-low)::view-transition-new(works-list) {
   -webkit-backdrop-filter: blur(10px) saturate(1.5);
   backdrop-filter: blur(10px) saturate(1.5);
 }
@@ -646,4 +636,50 @@ section[data-morph^="work-"] {
 }
 ::view-transition-group(.work-card) {
   z-index: 10;
+}
+
+::view-transition-group(nav-back),
+::view-transition-group(nav-bar),
+::view-transition-group(nav-back-m),
+::view-transition-group(nav-bar-m),
+::view-transition-group(nav-info) {
+  z-index: 20;
+  border-radius: 9999px;
+  animation: none !important;
+  -webkit-backdrop-filter: blur(3px) saturate(1.5);
+  backdrop-filter: blur(3px) saturate(1.5);
+}
+::view-transition-group(nav-bar),
+::view-transition-group(nav-bar-m) {
+  -webkit-backdrop-filter: blur(3px) saturate(1.95);
+  backdrop-filter: blur(3px) saturate(1.95);
+}
+:root.dark::view-transition-group(nav-bar),
+:root.dark::view-transition-group(nav-bar-m) {
+  -webkit-backdrop-filter: blur(3px) saturate(1.7);
+  backdrop-filter: blur(3px) saturate(1.7);
+}
+::view-transition-image-pair(nav-back),
+::view-transition-image-pair(nav-bar),
+::view-transition-image-pair(nav-back-m),
+::view-transition-image-pair(nav-bar-m),
+::view-transition-image-pair(nav-info) {
+  overflow: visible;
+  border-radius: 9999px;
+}
+::view-transition-old(nav-back),
+::view-transition-old(nav-bar),
+::view-transition-old(nav-back-m),
+::view-transition-old(nav-bar-m),
+::view-transition-old(nav-info) {
+  animation: none !important;
+  opacity: 0;
+}
+::view-transition-new(nav-back),
+::view-transition-new(nav-bar),
+::view-transition-new(nav-back-m),
+::view-transition-new(nav-bar-m),
+::view-transition-new(nav-info) {
+  animation: none !important;
+  mix-blend-mode: normal !important;
 }

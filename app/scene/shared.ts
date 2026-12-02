@@ -95,16 +95,21 @@ const isWorks = (p: string) => cleanPath(p) === '/works'
 
 export const isWebKit = () => typeof navigator !== 'undefined' && /AppleWebKit/.test(navigator.userAgent) && !/(Chrome|Chromium|Edg)\//.test(navigator.userAgent)
 
+let morphGlass: Animation | null = null
+
 function fadeMorphGlass(name: string, toDetail: boolean) {
   const keys = toDetail
     ? [{ offset: 0, '--glass': 0, easing: 'ease' }, { offset: 0.25, '--glass': 1 }, { offset: 1, '--glass': 1 }]
     : [{ offset: 0, '--glass': 1 }, { offset: 0.1, '--glass': 1, easing: 'ease' }, { offset: 0.65, '--glass': 0 }, { offset: 1, '--glass': 0 }]
   try {
-    document.documentElement.animate(keys, { duration: 550, fill: 'both', pseudoElement: `::view-transition-group(${name})` })
+    morphGlass = document.documentElement.animate(keys, { duration: 550, fill: 'both', pseudoElement: `::view-transition-group(${name})` })
   } catch {}
 }
 
+let endTransition: (() => void) | null = null
+
 function navWithTransition(to: string, cls: string, keepScroll = false, onReady?: () => void) {
+  endTransition?.()
   const root = document.documentElement
   const classes = cls.split(' ')
   root.classList.add(...classes)
@@ -114,14 +119,18 @@ function navWithTransition(to: string, cls: string, keepScroll = false, onReady?
   const finish = () => {
     if (done) return
     done = true
+    if (endTransition === finish) endTransition = null
     doc.startViewTransition = original
     root.classList.remove(...classes)
+    morphGlass?.cancel()
+    morphGlass = null
   }
+  endTransition = finish
   doc.startViewTransition = (cb) => {
     doc.startViewTransition = original
     const t = original(cb)
     t.finished.finally(finish)
-    if (onReady) t.ready.then(onReady, () => {})
+    if (onReady) t.ready.then(() => !done && onReady(), () => {})
     return t
   }
   window.setTimeout(finish, 3000)
@@ -140,9 +149,7 @@ export function morphTo(to: string) {
   }
   const slug = (isWorkDetail(to) ? cleanPath(to) : cleanPath(from)).split('/')[2]
   worksScroll.slug = slug
-  vtGlass.names = [`work-${slug}`, 'works-list']
-  vtGlass.toDetail = isWorkDetail(to)
-  const toDetail = vtGlass.toDetail
+  const toDetail = isWorkDetail(to)
   navWithTransition(to, toDetail ? 'vt-morph' : 'vt-morph vt-back', keep, () => fadeMorphGlass(`work-${slug}`, toDetail))
 }
 
@@ -162,7 +169,7 @@ function fadePanelTo(to: string, keep: boolean) {
     const dark = cls.contains('dark')
     const low = cls.contains('lg-low')
     const blur = low ? 'none' : 'blur(10px) saturate(1.5)'
-    const tint = low ? (dark ? 'rgb(23 33 44 / 0.92)' : 'rgb(255 255 255 / 0.88)') : dark ? 'rgb(24 34 44 / 0.76)' : 'rgb(255 255 255 / 0.72)'
+    const tint = low ? (dark ? 'rgb(23 33 44 / 0.88)' : 'rgb(255 255 255 / 0.84)') : dark ? 'rgb(24 34 44 / 0.7)' : 'rgb(255 255 255 / 0.64)'
     Object.assign(ghost.style, { position: 'absolute', left: '0', top: `${r.top - top}px`, width: `${r.width}px`, height: `${r.height}px`, margin: '0', viewTransitionName: 'none', backdropFilter: blur, webkitBackdropFilter: blur, background: tint })
     frame.appendChild(ghost)
     document.body.appendChild(frame)
@@ -181,8 +188,6 @@ export function pageTo(to: string) {
 
 export const isPageSwap = (from: string | null, to: string) =>
   !!from && cleanPath(from) !== '/' && cleanPath(to) !== '/' && placeOf(from) !== placeOf(to)
-
-export const vtGlass = { names: [] as string[], toDetail: true }
 
 export const worksScroll = { top: 0, slug: null as string | null }
 

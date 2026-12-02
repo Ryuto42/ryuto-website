@@ -63,14 +63,15 @@ export function Guide() {
   const shown = !home || ready
 
   return (
-    <div data-content className="pointer-events-none fixed top-3 right-4 z-[60] flex flex-col items-end sm:top-10 sm:right-6" style={{ opacity: shown ? 1 : 0, transition: 'opacity .7s', viewTransitionName: 'site-info' }}>
+    <div data-content className="pointer-events-none fixed top-3 right-4 z-[60] flex flex-col items-end sm:top-10 sm:right-6" style={{ opacity: shown ? 1 : 0, transition: 'opacity .7s' }}>
       <button
         type="button"
-        style={{ pointerEvents: shown ? 'auto' : 'none' }}
+        data-vt="nav-info"
+        style={{ pointerEvents: shown ? 'auto' : 'none', viewTransitionName: shown ? 'nav-info' : 'none' }}
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-label={open ? '案内を閉じる' : '案内'}
-        className="glass fade-hover grid size-10 place-items-center rounded-full text-mizu-900 dark:text-mizu-50"
+        data-glass="control" className="glass fade-hover grid size-10 place-items-center rounded-full text-mizu-900 dark:text-mizu-50"
       >
         {open ? <X size={18} /> : <Info size={18} />}
       </button>
