@@ -94,6 +94,8 @@ const isWorkDetail = (p: string) => /^\/works\/./.test(cleanPath(p))
 const isWorks = (p: string) => cleanPath(p) === '/works'
 
 export const isWebKit = () => typeof navigator !== 'undefined' && /AppleWebKit/.test(navigator.userAgent) && !/(Chrome|Chromium|Edg)\//.test(navigator.userAgent)
+export const isAndroid = () => typeof navigator !== 'undefined' && /Android/.test(navigator.userAgent)
+export const fadeOnly = () => isWebKit() || isAndroid()
 
 let morphGlass: HTMLElement | null = null
 
@@ -163,10 +165,11 @@ export function morphTo(to: string) {
   const from = currentPath()
   const pair = (isWorks(from) && isWorkDetail(to)) || (isWorkDetail(from) && isWorks(to))
   const keep = isWorks(to)
-  if (pair && isWebKit()) return fadePanelTo(to, keep)
+  if (pair && fadeOnly()) return fadePanelTo(to, keep)
   const morph = 'startViewTransition' in document && pair
   if (!morph) {
     const fade = 'startViewTransition' in document && cleanPath(to) === '/' && cleanPath(from) !== '/' && cleanPath(from) !== '/profile' && placeOf(cleanPath(from)) !== 'about'
+    if (fade && isAndroid()) return fadePanelTo(to, false)
     return fade ? navWithTransition(to, 'vt-page') : nav.go(to)
   }
   const slug = (isWorkDetail(to) ? cleanPath(to) : cleanPath(from)).split('/')[2]
@@ -205,6 +208,7 @@ export function pageTo(to: string) {
   const from = cleanPath(currentPath())
   const target = cleanPath(to)
   if (from === '/' || target === '/' || from === target || !('startViewTransition' in document)) return nav.go(to)
+  if (isAndroid()) return fadePanelTo(to, false)
   navWithTransition(to, 'vt-page')
 }
 
@@ -232,7 +236,7 @@ export function replayHistory(from: string, to: string) {
     const slug = t.split('/')[2]
     for (const el of document.querySelectorAll<HTMLElement>('[data-work-card]')) el.style.viewTransitionName = ''
     const card = document.querySelector<HTMLElement>(`[data-work-card="${slug}"]`)
-    if (card && !isWebKit()) card.style.viewTransitionName = `work-${slug}`
+    if (card && !fadeOnly()) card.style.viewTransitionName = `work-${slug}`
     const scroller = card?.closest<HTMLElement>('[data-scroll]')
     worksScroll.top = scroller && scroller.scrollHeight > scroller.clientHeight + 1 ? scroller.scrollTop : (document.scrollingElement?.scrollTop ?? 0)
   }

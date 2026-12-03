@@ -2,7 +2,7 @@ import { useLayoutEffect } from 'react'
 import { PrefetchPageLinks } from 'react-router'
 import { site } from '../data/site.config'
 import { WORKS } from '../data/works'
-import { isWebKit, morphTo, worksScroll, worksSel } from '../scene/shared'
+import { fadeOnly, morphTo, worksScroll, worksSel } from '../scene/shared'
 import { PlacePage } from '../ui/PlacePage'
 import { WorkChips, WorkThumb } from '../ui/WorkBits'
 
@@ -37,7 +37,7 @@ export default function Works() {
   }, [])
   const open = (slug: string, card: HTMLElement) => {
     for (const el of document.querySelectorAll<HTMLElement>('[data-work-card]')) el.style.viewTransitionName = ''
-    if (!isWebKit()) card.style.viewTransitionName = `work-${slug}`
+    if (!fadeOnly()) card.style.viewTransitionName = `work-${slug}`
     revealCard(card)
     worksScroll.top = scrollerOf(card)?.scrollTop ?? 0
     morphTo(`/works/${slug}`)
@@ -57,7 +57,7 @@ export default function Works() {
                 onClick={(e) => open(w.slug, e.currentTarget)}
                 onKeyDown={(e) => e.key === 'Enter' && open(w.slug, e.currentTarget)}
                 data-work-card={w.slug}
-                style={{ viewTransitionName: worksScroll.slug === w.slug && !isWebKit() ? `work-${w.slug}` : undefined }}
+                style={{ viewTransitionName: worksScroll.slug === w.slug && !fadeOnly() ? `work-${w.slug}` : undefined }}
                 className="group flex cursor-pointer gap-4 rounded-2xl border border-white/50 bg-white/40 p-3 fade-hover dark:border-white/10 dark:bg-white/5"
               >
                 <WorkThumb work={w} className="aspect-[16/10] w-28 shrink-0 self-center rounded-xl sm:w-36" />
