@@ -97,23 +97,30 @@ export const isWebKit = () => typeof navigator !== 'undefined' && /AppleWebKit/.
 
 let morphGlass: HTMLElement | null = null
 
-function morphGlassUnder(name: string, toDetail: boolean) {
+function placeMorphGlass() {
   const root = document.documentElement
-  if (root.classList.contains('lg-low')) return
+  const panel = document.querySelector<HTMLElement>('main section[data-morph]')
+  if (root.classList.contains('lg-low') || !panel) return
+  const r = panel.getBoundingClientRect()
+  const el = document.createElement('div')
+  const blur = 'blur(10px) saturate(1.5)'
+  Object.assign(el.style, { position: 'fixed', left: '0', top: '0', width: `${r.width}px`, height: `${r.height}px`, transform: `translate(${r.left}px, ${r.top}px)`, transformOrigin: '0 0', borderRadius: '28px', background: root.classList.contains('dark') ? 'rgb(24 34 44 / 0.7)' : 'rgb(255 255 255 / 0.64)', backdropFilter: blur, webkitBackdropFilter: blur, pointerEvents: 'none', zIndex: '39' })
+  document.body.appendChild(el)
+  morphGlass = el
+}
+
+function moveMorphGlass(name: string, toDetail: boolean) {
+  const root = document.documentElement
   const move = document.getAnimations().find((a) => (a.effect as KeyframeEffect | null)?.pseudoElement === `::view-transition-group(${name})` && (a as CSSAnimation).animationName?.startsWith('-ua-'))
-  if (!move) return
+  if (!morphGlass || !move) return
   const frames = (move.effect as KeyframeEffect).getKeyframes()
   const box = ({ transform, width, height }: ComputedKeyframe | CSSStyleDeclaration) => ({ transform, width, height }) as Keyframe
   const list = getComputedStyle(root, '::view-transition-group(works-list)')
   const panel = list.width && list.width !== 'auto' ? box(list) : null
   const from = toDetail ? (panel ?? box(frames[0])) : box(frames[0])
   const to = toDetail ? box(frames[frames.length - 1]) : (panel ?? box(frames[frames.length - 1]))
-  const el = document.createElement('div')
-  const blur = 'blur(10px) saturate(1.5)'
-  Object.assign(el.style, { position: 'fixed', left: '0', top: '0', transformOrigin: '0 0', borderRadius: '28px', background: root.classList.contains('dark') ? 'rgb(24 34 44 / 0.7)' : 'rgb(255 255 255 / 0.64)', backdropFilter: blur, webkitBackdropFilter: blur, pointerEvents: 'none', zIndex: '41' }, to)
-  document.body.appendChild(el)
-  morphGlass = el
-  const a = el.animate([{ ...from, easing: frames[0].easing }, to], move.effect!.getTiming())
+  Object.assign(morphGlass.style, to)
+  const a = morphGlass.animate([{ ...from, easing: frames[0].easing }, to], move.effect!.getTiming())
   if (move.startTime !== null) a.startTime = move.startTime
 }
 
@@ -123,6 +130,7 @@ function navWithTransition(to: string, cls: string, keepScroll = false, onReady?
   endTransition?.()
   const root = document.documentElement
   const classes = cls.split(' ')
+  if (classes.includes('vt-morph')) placeMorphGlass()
   root.classList.add(...classes)
   const doc = document as Document & { startViewTransition: (cb: () => unknown) => { finished: Promise<void>; ready: Promise<void> } }
   const original = doc.startViewTransition.bind(doc)
@@ -161,7 +169,7 @@ export function morphTo(to: string) {
   const slug = (isWorkDetail(to) ? cleanPath(to) : cleanPath(from)).split('/')[2]
   worksScroll.slug = slug
   const toDetail = isWorkDetail(to)
-  navWithTransition(to, toDetail ? 'vt-morph' : 'vt-morph vt-back', keep, () => morphGlassUnder(`work-${slug}`, toDetail))
+  navWithTransition(to, toDetail ? 'vt-morph' : 'vt-morph vt-back', keep, () => moveMorphGlass(`work-${slug}`, toDetail))
 }
 
 export const panelEnter = { pending: false }

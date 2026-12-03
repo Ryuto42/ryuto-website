@@ -48,7 +48,6 @@ export const skills: { title: string; items: { name: string; icons?: SimpleIcon[
     title: 'AI & DevTools',
     items: [
       { name: 'LLM APIs (OpenAI / Claude / Gemini)', icons: [siClaude, siGooglegemini] },
-      { name: 'Claude Code', icons: [siClaude] },
       { name: 'Vitest', icons: [siVitest] },
       { name: 'Git / GitHub Actions', icons: [siGit, siGithubactions] },
       { name: 'Blender', icons: [siBlender] },
