@@ -173,7 +173,7 @@ function fadePanelTo(to: string, keep: boolean) {
     Object.assign(ghost.style, { position: 'absolute', left: '0', top: `${r.top - top}px`, width: `${r.width}px`, height: `${r.height}px`, margin: '0', viewTransitionName: 'none', backdropFilter: blur, webkitBackdropFilter: blur, background: tint })
     frame.appendChild(ghost)
     document.body.appendChild(frame)
-    frame.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-out', fill: 'forwards' }).finished.finally(() => frame.remove())
+    ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-out', fill: 'forwards' }).finished.finally(() => frame.remove())
   }
   panelEnter.pending = true
   nav.go(to, { preventScrollReset: keep })
