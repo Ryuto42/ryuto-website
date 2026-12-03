@@ -5,10 +5,10 @@ import { getScene, setScene } from './store'
 export type Tier = 'high' | 'medium' | 'low'
 export const DPR_STEPS = [1.75, 1.5, 1.25, 1]
 
-const KEY = 'ryuto-quality-v3'
+const KEY = 'ryuto-quality-v4'
 
 type Saved = { tier: Tier; dpr: number }
-const TTL_MS = 7 * 24 * 60 * 60 * 1000
+const TTL_MS = 24 * 60 * 60 * 1000
 
 function load(): Saved | null {
   try {
@@ -63,11 +63,8 @@ function detectQuality(): Saved {
   const conn = (navigator as Navigator & { connection?: Conn }).connection
   const slowNet = !!conn && (/(^|-)2g|3g/.test(conn.effectiveType ?? '') || (conn.downlink ?? 10) < 1.5)
   const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8
-  const cores = navigator.hardwareConcurrency ?? 8
-  const touch = matchMedia('(pointer: coarse)').matches
   if (slowNet) return { tier: 'low', dpr: 1 }
-  if (touch && (mem <= 4 || cores <= 4)) return { tier: 'medium', dpr: 1.25 }
-  if (touch) return { tier: 'medium', dpr: 1.5 }
+  if (mem <= 2) return { tier: 'medium', dpr: 1.25 }
   return { tier: 'high', dpr: DPR_STEPS[0] }
 }
 
