@@ -79,34 +79,24 @@ float r = uLen * 0.32 * smoothstep(0.0, 0.35, uLayer);
 transformed += fn * (uLen * 0.75 * uLayer) + (side * cos(a) + flow * sin(a)) * r + flow * (uLen * 0.25 * uLayer * uLayer);
 vTip = transformed;
 `
+const CELL_PERIOD = 24
+const CELL_RES = 3
+const CELL_RANGE = 1.5
+
 const FRAG_HEAD = `
+#define CELL_SCALE ${(1 / CELL_PERIOD).toFixed(8)}
+#define CELL_RANGE ${CELL_RANGE.toFixed(2)}
+#define CELL_SIZE ${(CELL_PERIOD * CELL_RES).toFixed(1)}
 uniform float uLayer;
 uniform float uClump;
 uniform float uStrand;
 varying vec3 vTip;
-float furHash(vec3 p) {
-  p = fract(p * 0.3183099 + 0.1);
-  p *= 17.0;
-  return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
-}
+uniform highp sampler3D uCells;
 vec2 furCell(vec3 p) {
-  vec3 i = floor(p);
-  vec3 f = fract(p);
-  float d = 8.0;
-  float id = 0.0;
-  for (int x = -1; x <= 1; x++)
-    for (int y = -1; y <= 1; y++)
-      for (int z = -1; z <= 1; z++) {
-        vec3 o = vec3(float(x), float(y), float(z));
-        vec3 c = i + o;
-        vec3 r = o + vec3(furHash(c), furHash(c + 17.3), furHash(c + 41.7)) - f;
-        float dd = dot(r, r);
-        if (dd < d) {
-          d = dd;
-          id = furHash(c + 5.9);
-        }
-      }
-  return vec2(sqrt(d), id);
+  vec3 q = p * CELL_SCALE;
+  float d = texture(uCells, q).r;
+  ivec3 t = ivec3(fract(q) * CELL_SIZE);
+  return vec2(d * CELL_RANGE, texelFetch(uCells, t, 0).g);
 }
 `
 const FRAG_BODY = `
@@ -154,6 +144,81 @@ function faceUniforms(shader: THREE.WebGLProgramParametersWithUniforms, f: Face)
   shader.uniforms.uLumMean = { value: f.lum }
 }
 
+const fract = (v: number) => v - Math.floor(v)
+
+function furHash(x: number, y: number, z: number) {
+  const a = fract(x * 0.3183099 + 0.1) * 17
+  const b = fract(y * 0.3183099 + 0.1) * 17
+  const c = fract(z * 0.3183099 + 0.1) * 17
+  return fract(a * b * c * (a + b + c))
+}
+
+let cells: THREE.Data3DTexture | null = null
+
+function cellTexture() {
+  if (cells) return cells
+  const n = CELL_PERIOD
+  const pts = new Float32Array(n * n * n * 4)
+  for (let z = 0; z < n; z++)
+    for (let y = 0; y < n; y++)
+      for (let x = 0; x < n; x++) {
+        const i = ((z * n + y) * n + x) * 4
+        pts[i] = furHash(x, y, z)
+        pts[i + 1] = furHash(x + 17.3, y + 17.3, z + 17.3)
+        pts[i + 2] = furHash(x + 41.7, y + 41.7, z + 41.7)
+        pts[i + 3] = furHash(x + 5.9, y + 5.9, z + 5.9)
+      }
+  const s = n * CELL_RES
+  const data = new Uint8Array(s * s * s * 2)
+  const wrap = (v: number) => (v + n) % n
+  let o = 0
+  for (let tz = 0; tz < s; tz++) {
+    const pz = (tz + 0.5) / CELL_RES
+    const iz = Math.floor(pz)
+    const fz = pz - iz
+    for (let ty = 0; ty < s; ty++) {
+      const py = (ty + 0.5) / CELL_RES
+      const iy = Math.floor(py)
+      const fy = py - iy
+      for (let tx = 0; tx < s; tx++) {
+        const px = (tx + 0.5) / CELL_RES
+        const ix = Math.floor(px)
+        const fx = px - ix
+        let d = 8
+        let id = 0
+        for (let dz = -1; dz <= 1; dz++) {
+          const cz = wrap(iz + dz) * n
+          for (let dy = -1; dy <= 1; dy++) {
+            const cy = (cz + wrap(iy + dy)) * n
+            for (let dx = -1; dx <= 1; dx++) {
+              const i = (cy + wrap(ix + dx)) * 4
+              const rx = dx + pts[i] - fx
+              const ry = dy + pts[i + 1] - fy
+              const rz = dz + pts[i + 2] - fz
+              const dd = rx * rx + ry * ry + rz * rz
+              if (dd < d) {
+                d = dd
+                id = pts[i + 3]
+              }
+            }
+          }
+        }
+        data[o++] = Math.min(255, Math.round((Math.sqrt(d) / CELL_RANGE) * 255))
+        data[o++] = Math.round(id * 255)
+      }
+    }
+  }
+  cells = new THREE.Data3DTexture(data, s, s, s)
+  cells.format = THREE.RGFormat
+  cells.type = THREE.UnsignedByteType
+  cells.minFilter = THREE.LinearFilter
+  cells.magFilter = THREE.LinearFilter
+  cells.wrapS = cells.wrapT = cells.wrapR = THREE.RepeatWrapping
+  cells.unpackAlignment = 1
+  cells.needsUpdate = true
+  return cells
+}
+
 function furMaterial(base: THREE.MeshStandardMaterial, layer: number, unit: number, f: Face, fluff = 1) {
   const m = base.clone()
   m.name = 'DogFurShell'
@@ -172,6 +237,7 @@ function furMaterial(base: THREE.MeshStandardMaterial, layer: number, unit: numb
     shader.uniforms.uLen = { value: LENGTH * unit * fluff }
     shader.uniforms.uClump = { value: CLUMP / unit }
     shader.uniforms.uStrand = { value: STRAND / unit }
+    shader.uniforms.uCells = { value: cellTexture() }
     shader.vertexShader = VERT_HEAD + shader.vertexShader.replace('#include <begin_vertex>', VERT_BODY)
     shader.fragmentShader =
       FACE_HEAD + FRAG_HEAD + shader.fragmentShader.replace('#include <map_fragment>', FRAG_BODY).replace('#include <emissivemap_fragment>', FRAG_RIM)

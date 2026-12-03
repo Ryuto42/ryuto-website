@@ -17,6 +17,7 @@ const SHOTS = {
 }
 
 const PAN_MAX = 0.75
+const primeCam = new THREE.PerspectiveCamera()
 const RIGHT = new THREE.Vector3()
 const pan = { x: 0 }
 
@@ -83,6 +84,8 @@ export function CameraRig() {
 
 export function Intro() {
   const replay = useScene((s) => s.replay)
+  const { gl, scene, camera, size } = useThree()
+  const warm = useRef<'idle' | 'busy' | 'compiled' | 'done'>('idle')
   const t0 = useRef(0)
   const phaseAt = useRef(0)
   const simulate = useRef(false)
@@ -115,6 +118,31 @@ export function Intro() {
     }
   }, [replay])
 
+  const warmed = () => {
+    if (warm.current === 'done') return true
+    if (warm.current === 'idle' && allMounted()) {
+      warm.current = 'busy'
+      const done = () => {
+        if (warm.current === 'busy') warm.current = 'compiled'
+      }
+      window.setTimeout(done, 5000)
+      gl.compileAsync(scene, camera).then(done, done)
+    } else if (warm.current === 'compiled') {
+      const room = size.width < 640 && size.width / size.height < 0.8 ? SHOTS.roomTall : SHOTS.room
+      primeCam.fov = (camera as THREE.PerspectiveCamera).fov
+      primeCam.aspect = size.width / size.height
+      primeCam.near = 0.05
+      primeCam.far = 40
+      primeCam.updateProjectionMatrix()
+      primeCam.position.copy(room.target).addScaledVector(room.dir, room.dist)
+      primeCam.lookAt(room.target)
+      primeCam.updateMatrixWorld()
+      gl.render(scene, primeCam)
+      warm.current = 'done'
+    }
+    return false
+  }
+
   useFrame((_, dt) => {
     clock.current += dt
     const now = clock.current
@@ -126,7 +154,7 @@ export function Intro() {
     }
 
     if (phase === 'dark' && intro.skip) {
-      if (progress >= 1 && allMounted()) go('ready')
+      if (progress >= 1 && allMounted() && warmed()) go('ready')
     } else if (phase === 'dark') {
       const fast = !simulate.current && progress >= 1 && now - t0.current < 0.35
       const target = simulate.current ? Math.min(1, (now - t0.current) / 2.6) : progress
@@ -134,7 +162,7 @@ export function Intro() {
       if (intro.shown > 0.985) waited.current += dt
       if (intro.shown > 0.985 && (intro.count >= 100 || waited.current > 3.5 || simulate.current)) {
         intro.shiver += dt
-        if (intro.shiver > (fast ? 0.12 : 0.35) && allMounted()) go('pop')
+        if (intro.shiver > (fast ? 0.12 : 0.35) && allMounted() && warmed()) go('pop')
       }
     } else if (phase === 'pop') {
       if (since > 0.05 && getScene().anim === 'sleep') setScene({ anim: 'idle' })
