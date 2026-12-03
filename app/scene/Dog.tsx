@@ -41,6 +41,7 @@ export function Dog() {
   const [pokes, setPokes] = useState(0)
   const jumpNext = useRef(false)
   const lookCamera = useRef(0)
+  const yawVel = useRef(0)
   const wasManual = useRef(false)
   const tmpV = useRef(new THREE.Vector3())
   const look = useRef({ w: 0, qh: new THREE.Quaternion(), qp: new THREE.Quaternion(), r: new THREE.Quaternion(), pos: new THREE.Vector3(), f: new THREE.Vector3(), d: new THREE.Vector3() })
@@ -194,9 +195,16 @@ export function Dog() {
     }
     const name = current.current ?? ''
     const speed = SPEED[name]
+    const tdt = Math.min(dt, 0.05)
     const turnTo = (yaw: number, rate: number) => {
       const diff = Math.atan2(Math.sin(yaw - g.rotation.y), Math.cos(yaw - g.rotation.y))
-      g.rotation.y += diff * Math.min(1, dt * rate)
+      g.rotation.y += diff * Math.min(1, tdt * rate)
+      yawVel.current = 0
+    }
+    const easeTo = (yaw: number, w: number) => {
+      const diff = Math.atan2(Math.sin(yaw - g.rotation.y), Math.cos(yaw - g.rotation.y))
+      yawVel.current += (w * w * diff - 2 * w * yawVel.current) * tdt
+      g.rotation.y += yawVel.current * tdt
     }
     if (jumpReq.pending) {
       jumpReq.pending = false
@@ -262,9 +270,13 @@ export function Dog() {
       g.rotation.y = o.angle + Math.PI / 2
     } else if ((name === 'sleep' || name === 'lie') && Math.hypot(g.position.x - BED.x, g.position.z - BED.z) < BED_RADIUS) {
       turnTo(SLEEP_YAW, name === 'lie' ? 4 : 2)
+    } else if (!name || name === 'wake') {
+      yawVel.current = 0
     } else if (name !== 'sleep' && name !== 'lie') {
       const look = lookCamera.current > 0 ? camera.position : (drive.face ?? camera.position)
-      turnTo(Math.atan2(look.x - g.position.x, look.z - g.position.z), lookCamera.current > 0 ? 7 : 3)
+      const yaw = Math.atan2(look.x - g.position.x, look.z - g.position.z)
+      if (lookCamera.current > 0) turnTo(yaw, 7)
+      else easeTo(yaw, 3.2)
     }
     lookCamera.current = Math.max(0, lookCamera.current - dt)
     if (!speed) orbit.current = null
