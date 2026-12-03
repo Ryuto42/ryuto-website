@@ -85,14 +85,14 @@ export function SiteNav() {
           onClick={back}
           tabIndex={home ? -1 : undefined}
           aria-hidden={home || undefined}
-          data-vt="nav-back"
+         
           style={{ opacity: home ? 0 : 1, pointerEvents: home ? 'none' : undefined, transition: 'opacity .5s ease', viewTransitionName: shown ? 'nav-back' : 'none' }}
           className="glass fade-hover flex h-10 shrink-0 items-center gap-1.5 rounded-full pr-4 pl-3 text-sm font-bold text-mizu-900 dark:text-mizu-50"
         >
           <ArrowLeft size={16} />
           Back
         </button>
-        <div data-glass="bar" data-vt="nav-bar" style={{ viewTransitionName: shown ? 'nav-bar' : 'none' }} className="glass flex shrink-0 items-center gap-0.5 rounded-full p-1">
+        <div data-glass="bar" style={{ viewTransitionName: shown ? 'nav-bar' : 'none' }} className="glass flex shrink-0 items-center gap-0.5 rounded-full p-1">
           <Capsule index={active} />
           {LINKS.map(({ to, label, icon: Icon }, i) => (
               <Link
@@ -116,7 +116,7 @@ export function SiteNav() {
           onClick={back}
           aria-label="Back"
           tabIndex={home ? -1 : undefined}
-          data-vt="nav-back-m"
+         
           style={{ pointerEvents: shown && !home ? 'auto' : 'none', viewTransitionName: shown && !home ? 'nav-back-m' : 'none' }}
           className="glass fade-hover flex h-10 items-center gap-1.5 rounded-full pr-4 pl-3 text-sm font-bold text-mizu-900 dark:text-mizu-50"
         >
@@ -126,7 +126,7 @@ export function SiteNav() {
       </div>
 
       <div style={{ opacity: style.opacity }} className="site-nav pointer-events-none fixed inset-x-0 bottom-[calc(14px+env(safe-area-inset-bottom))] z-[60] flex justify-center transition-opacity duration-700 sm:hidden">
-        <nav aria-label="ページ" data-glass="bar" data-vt="nav-bar-m" style={{ pointerEvents: shown ? 'auto' : 'none', viewTransitionName: shown ? 'nav-bar-m' : 'none' }} className="glass flex items-center gap-1 rounded-full p-1.5 text-mizu-900 dark:text-mizu-50">
+        <nav aria-label="ページ" data-glass="bar" style={{ pointerEvents: shown ? 'auto' : 'none', viewTransitionName: shown ? 'nav-bar-m' : 'none' }} className="glass flex items-center gap-1 rounded-full p-1.5 text-mizu-900 dark:text-mizu-50">
           <Capsule index={active} />
           {LINKS.map(({ to, label, icon: Icon }, i) => (
             <Link

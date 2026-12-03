@@ -66,7 +66,6 @@ export function Guide() {
     <div data-content className="pointer-events-none fixed top-3 right-4 z-[60] flex flex-col items-end sm:top-10 sm:right-6" style={{ opacity: shown ? 1 : 0, transition: 'opacity .7s' }}>
       <button
         type="button"
-        data-vt="nav-info"
         style={{ pointerEvents: shown ? 'auto' : 'none', viewTransitionName: shown ? 'nav-info' : 'none' }}
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}

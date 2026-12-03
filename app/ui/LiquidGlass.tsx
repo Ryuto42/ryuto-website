@@ -25,14 +25,6 @@ function remember<V>(cache: Map<string, V>, key: string, make: () => V) {
   return v
 }
 
-const FINISH = { control: ['saturate(1.5)', 'saturate(1.5)'], bar: ['saturate(1.95)', 'saturate(1.7)'] } as const
-
-function groupRule(name: string, id: string, kind: keyof typeof FINISH) {
-  const [light, dark] = FINISH[kind]
-  const f = (finish: string) => `-webkit-backdrop-filter:blur(3px) url(#${id}) ${finish};backdrop-filter:blur(3px) url(#${id}) ${finish}`
-  return `::view-transition-group(${name}){${f(light)}}:root.dark::view-transition-group(${name}){${f(dark)}}`
-}
-
 function el<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number>) {
   const n = document.createElementNS(NS, tag)
   for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v))
@@ -58,13 +50,7 @@ export function LiquidGlass() {
     const chromium = isChromium()
     const entries = new WeakMap<HTMLElement, Entry>()
     const tracked = new Set<HTMLElement>()
-    const rules = new Map<string, string>()
-    const sheet = document.createElement('style')
-    document.head.append(sheet)
     let disposed = false
-    const writeRules = () => {
-      sheet.textContent = [...rules.values()].join('')
-    }
 
     const update = (node: HTMLElement) => {
       const w = node.offsetWidth
@@ -99,11 +85,6 @@ export function LiquidGlass() {
         else defs.current.append(f)
         e.filter = f
         node.style.setProperty('--lg-filter', `url("#${e.id}")`)
-        const name = node.dataset.vt
-        if (name) {
-          rules.set(name, groupRule(name, e.id, kind))
-          writeRules()
-        }
       })
     }
 
@@ -127,8 +108,6 @@ export function LiquidGlass() {
       entries.get(node)?.filter?.remove()
       entries.delete(node)
       for (const p of PROPS) node.style.removeProperty(p)
-      const name = node.dataset.vt
-      if (name && rules.delete(name)) writeRules()
     }
     const scan = () => {
       for (const node of tracked) {
@@ -159,7 +138,6 @@ export function LiquidGlass() {
       cancelAnimationFrame(queued)
       for (const node of [...tracked]) forget(node)
       ro.disconnect()
-      sheet.remove()
     }
   }, [])
 

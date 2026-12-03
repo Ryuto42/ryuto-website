@@ -100,11 +100,14 @@ let morphGlass: HTMLElement | null = null
 function placeMorphGlass() {
   const root = document.documentElement
   const panel = document.querySelector<HTMLElement>('main section[data-morph]')
-  if (root.classList.contains('lg-low') || !panel) return
+  if (!panel) return
   const r = panel.getBoundingClientRect()
   const el = document.createElement('div')
-  const blur = 'blur(10px) saturate(1.5)'
-  Object.assign(el.style, { position: 'fixed', left: '0', top: '0', width: `${r.width}px`, height: `${r.height}px`, transform: `translate(${r.left}px, ${r.top}px)`, transformOrigin: '0 0', borderRadius: '28px', background: root.classList.contains('dark') ? 'rgb(24 34 44 / 0.7)' : 'rgb(255 255 255 / 0.64)', backdropFilter: blur, webkitBackdropFilter: blur, pointerEvents: 'none', zIndex: '39' })
+  const low = root.classList.contains('lg-low')
+  const dark = root.classList.contains('dark')
+  const blur = low ? 'none' : 'blur(10px) saturate(1.5)'
+  const tint = low ? (dark ? 'rgb(23 33 44 / 0.88)' : 'rgb(255 255 255 / 0.84)') : dark ? 'rgb(24 34 44 / 0.7)' : 'rgb(255 255 255 / 0.64)'
+  Object.assign(el.style, { position: 'fixed', left: '0', top: '0', width: `${r.width}px`, height: `${r.height}px`, transform: `translate(${r.left}px, ${r.top}px)`, transformOrigin: '0 0', borderRadius: '28px', background: tint, backdropFilter: blur, webkitBackdropFilter: blur, pointerEvents: 'none', zIndex: '39' })
   document.body.appendChild(el)
   morphGlass = el
 }
